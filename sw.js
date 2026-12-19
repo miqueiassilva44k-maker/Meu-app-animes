@@ -1,4 +1,4 @@
-const CACHE='animes-v10';
+const CACHE='animes-v11';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>{
   e.waitUntil(
