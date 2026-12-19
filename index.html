@@ -1,358 +1,395 @@
 <!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Minha Lista de Animes</title>
-
-  <!-- PWA -->
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#09090b" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Animes" />
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: {
-            surface: { 950: '#09090b', 900: '#121318', 800: '#1b1d25', 700: '#272a36' }
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    html {
-      -webkit-text-size-adjust: 100%;
-      -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: contain;
-      background-color: #09090b;
-    }
-    body {
-      min-height: 100vh;
-      min-height: 100dvh;
-      touch-action: manipulation;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-    }
-    button, input, a, [data-action] {
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #09090b; }
-    ::-webkit-scrollbar-thumb { background: #2c3142; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #3f465e; }
-    .fade-in { animation: fadeIn 0.22s ease-out forwards; }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .check-btn svg {
-      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease;
-    }
-    #animeListContainer li { contain: layout style; }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-      }
-    }
-  </style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Minha Lista de Animes</title>
+<link rel="manifest" href="./manifest.json"/>
+<meta name="theme-color" content="#09090b"/>
+<link rel="apple-touch-icon" href="./icon.svg"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Animes"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={darkMode:'class',theme:{extend:{fontFamily:{sans:['Inter','sans-serif']},colors:{surface:{950:'#09090b',900:'#121318',800:'#1b1d25',700:'#272a36'}}}}};
+</script>
+<style>
+html{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain;background:#09090b}
+body{min-height:100dvh;touch-action:manipulation;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:#09090b}
+::-webkit-scrollbar-thumb{background:#2c3142;border-radius:9999px}
+#animeListContainer li{contain:layout style}
+</style>
 </head>
-<body class="text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+<body class="text-slate-100 antialiased">
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 pb-24">
+<header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+<div>
+<span class="inline-block px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-medium mb-2">Checklist Pessoal</span>
+<h1 class="text-2xl sm:text-3xl font-extrabold text-white">Minha Lista de Animes</h1>
+<p class="text-sm text-slate-400 mt-1">Acompanhe o que já assistiu, edite a ordem e as observações. Salvo automaticamente.</p>
+</div>
+<button id="toggleFormBtn" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold cursor-pointer shrink-0">+ Novo Anime</button>
+</header>
 
-  <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-10 pb-24">
+<section class="grid grid-cols-3 gap-3 mb-4">
+<div class="bg-surface-900 border border-slate-800 rounded-2xl p-3.5"><span class="block text-xs uppercase text-slate-400">Total</span><span id="statTotal" class="block text-2xl font-bold text-white mt-1">0</span></div>
+<div class="bg-surface-900 border border-emerald-500/20 rounded-2xl p-3.5"><span class="block text-xs uppercase text-emerald-400">Assistidos</span><span id="statWatched" class="block text-2xl font-bold text-emerald-400 mt-1">0</span></div>
+<div class="bg-surface-900 border border-amber-500/20 rounded-2xl p-3.5"><span class="block text-xs uppercase text-amber-400">Pendentes</span><span id="statPending" class="block text-2xl font-bold text-amber-400 mt-1">0</span></div>
+</section>
 
-    <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-      <div>
-        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-medium mb-2.5">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-          Checklist Pessoal Interativa
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-          Minha Lista de Animes
-        </h1>
-        <p class="text-sm text-slate-400 mt-1">
-          Acompanhe o que você já assistiu, edite a ordem numérica e atualize suas observações. Tudo salvo automaticamente.
-        </p>
-      </div>
+<div class="bg-surface-900 border border-slate-800 rounded-2xl p-4 mb-6">
+<div class="flex justify-between text-sm mb-2"><span class="text-slate-300">Progresso</span><span id="progressText" class="font-bold text-emerald-400">0%</span></div>
+<div class="w-full h-2.5 bg-surface-800 rounded-full overflow-hidden"><div id="progressBar" class="h-full bg-emerald-500 rounded-full" style="width:0%"></div></div>
+</div>
 
-      <button
-        id="toggleFormBtn"
-        type="button"
-        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-semibold transition-[background-color,transform] cursor-pointer shrink-0"
-      >
-        <svg id="toggleFormIcon" class="w-4 h-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-        </svg>
-        <span>Novo Anime</span>
-      </button>
-    </header>
+<section id="addFormWrapper" class="hidden mb-6">
+<form id="addAnimeForm" class="bg-surface-900 border border-indigo-500/30 rounded-2xl p-4">
+<h2 class="text-sm font-semibold text-white mb-3">Adicionar novo anime</h2>
+<div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+<input id="animeTitle" type="text" required placeholder="Nome do anime *" class="sm:col-span-6 px-3 py-2.5 rounded-xl bg-surface-800 border border-slate-700 text-sm text-white"/>
+<input id="animeNum" type="text" inputmode="numeric" placeholder="Nº (opcional)" class="sm:col-span-2 px-3 py-2.5 rounded-xl bg-surface-800 border border-slate-700 text-sm text-white"/>
+<input id="animeNote" type="text" placeholder="Observação (opcional)" class="sm:col-span-4 px-3 py-2.5 rounded-xl bg-surface-800 border border-slate-700 text-sm text-white"/>
+</div>
+<div class="flex items-center justify-between gap-3 mt-4 pt-3 border-t border-slate-800">
+<label class="inline-flex items-center gap-2 text-sm text-slate-300"><input id="animeWatched" type="checkbox" class="accent-emerald-500"/> Já assistido</label>
+<div class="flex gap-2">
+<button id="cancelFormBtn" type="button" class="px-4 py-2 rounded-xl bg-surface-800 text-slate-300 text-sm">Cancelar</button>
+<button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Salvar</button>
+</div>
+</div>
+</form>
+</section>
 
-    <section class="grid grid-cols-3 gap-3 sm:gap-4 mb-4">
-      <div class="bg-surface-900 border border-slate-800 rounded-2xl p-3.5 sm:p-5">
-        <span class="block text-[11px] sm:text-xs font-medium uppercase tracking-wider text-slate-400">Total</span>
-        <span id="statTotal" class="block text-2xl sm:text-3xl font-bold text-white mt-1 tabular-nums">0</span>
-      </div>
-      <div class="bg-surface-900 border border-emerald-500/20 rounded-2xl p-3.5 sm:p-5">
-        <span class="block text-[11px] sm:text-xs font-medium uppercase tracking-wider text-emerald-400/90">Assistidos</span>
-        <span id="statWatched" class="block text-2xl sm:text-3xl font-bold text-emerald-400 mt-1 tabular-nums">0</span>
-      </div>
-      <div class="bg-surface-900 border border-amber-500/20 rounded-2xl p-3.5 sm:p-5">
-        <span class="block text-[11px] sm:text-xs font-medium uppercase tracking-wider text-amber-400/90">Pendentes</span>
-        <span id="statPending" class="block text-2xl sm:text-3xl font-bold text-amber-400 mt-1 tabular-nums">0</span>
-      </div>
-    </section>
+<section class="flex flex-col sm:flex-row gap-3 mb-6">
+<input id="searchInput" type="text" placeholder="Pesquisar..." class="flex-1 px-4 py-2.5 rounded-xl bg-surface-900 border border-slate-800 text-sm text-white"/>
+<div class="grid grid-cols-3 p-1 bg-surface-900 border border-slate-800 rounded-xl">
+<button type="button" data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs">Todos</button>
+<button type="button" data-filter="watched" class="filter-btn px-3 py-1.5 rounded-lg text-xs">Assistidos</button>
+<button type="button" data-filter="pending" class="filter-btn px-3 py-1.5 rounded-lg text-xs">Pendentes</button>
+</div>
+</section>
 
-    <div class="bg-surface-900 border border-slate-800 rounded-2xl p-4 mb-6">
-      <div class="flex items-center justify-between text-xs sm:text-sm mb-2">
-        <span class="font-medium text-slate-300">Progresso da lista</span>
-        <span id="progressText" class="font-bold text-emerald-400 tabular-nums">0%</span>
-      </div>
-      <div class="w-full h-2.5 bg-surface-800 rounded-full overflow-hidden">
-        <div id="progressBar" class="h-full bg-emerald-500 rounded-full transition-[width] duration-500 ease-out" style="width: 0%"></div>
-      </div>
-    </div>
+<main id="animeListContainer" class="space-y-6"></main>
 
-    <section id="addFormWrapper" class="hidden mb-6 fade-in">
-      <form id="addAnimeForm" class="bg-surface-900 border border-indigo-500/30 rounded-2xl p-4 sm:p-5">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-sm sm:text-base font-semibold text-white">Adicionar novo anime</h2>
-          <span class="text-xs text-slate-400">Agrupado automaticamente em A–Z</span>
-        </div>
+<div id="emptyState" class="hidden text-center py-14 px-4 bg-surface-900 border border-dashed border-slate-800 rounded-2xl">
+<h3 class="text-base font-semibold text-white">Nenhum anime encontrado</h3>
+<p class="text-sm text-slate-400 mt-1">Tente outro termo ou filtro.</p>
+</div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div class="sm:col-span-6">
-            <label for="animeTitle" class="block text-xs font-medium text-slate-300 mb-1.5">Nome do anime *</label>
-            <input id="animeTitle" type="text" required placeholder="Ex: Attack on Titan"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-surface-800 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition-colors" />
-          </div>
-          <div class="sm:col-span-2">
-            <label for="animeNum" class="block text-xs font-medium text-slate-300 mb-1.5">Nº (opcional)</label>
-            <input id="animeNum" type="text" inputmode="numeric" placeholder="Ex: 31"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-surface-800 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-500 transition-colors" />
-          </div>
-          <div class="sm:col-span-4">
-            <label for="animeNote" class="block text-xs font-medium text-slate-300 mb-1.5">Observação (opcional)</label>
-            <input id="animeNote" type="text" placeholder="Ex: 1ª temporada"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-surface-800 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/60 focus:border-amber-500 transition-colors" />
-          </div>
-        </div>
+<footer class="mt-10 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+<p>Toque no #número ou na tag amarela para editar.</p>
+<div class="flex gap-2">
+<button id="renumberBtn" type="button" class="px-3 py-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 text-indigo-300">Renumerar (1..N)</button>
+<button id="restoreBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-800 bg-surface-900 text-slate-400">Restaurar inicial</button>
+</div>
+</footer>
+</div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mt-4 pt-4 border-t border-slate-800/80">
-          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
-            <input id="animeWatched" type="checkbox" class="w-4 h-4 rounded accent-emerald-500 cursor-pointer" />
-            <span class="text-sm text-slate-300">Marcar como já assistido</span>
-          </label>
-          <div class="flex items-center justify-end gap-2">
-            <button id="cancelFormBtn" type="button" class="px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-300 text-sm font-medium transition-colors cursor-pointer">Cancelar</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors cursor-pointer">Salvar Anime</button>
-          </div>
-        </div>
-      </form>
-    </section>
+<div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
+<div class="w-full max-w-sm bg-surface-900 border border-slate-700 rounded-2xl p-5">
+<h3 id="modalTitle" class="text-base font-bold text-white">Confirmar</h3>
+<p id="modalMessage" class="text-sm text-slate-400 mt-1.5">Tem certeza?</p>
+<div class="flex justify-end gap-2 mt-5">
+<button id="modalCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-surface-800 text-slate-300 text-sm">Cancelar</button>
+<button id="modalConfirmBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-semibold">Confirmar</button>
+</div>
+</div>
+</div>
 
-    <section class="flex flex-col sm:flex-row gap-3 mb-6">
-      <div class="relative flex-1">
-        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="11" cy="11" r="8" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35" />
-        </svg>
-        <input id="searchInput" type="text" placeholder="Pesquisar por nome, número ou observação..."
-          class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-surface-900 border border-slate-800 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-colors" />
-        <button id="clearSearchBtn" type="button" title="Limpar busca"
-          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <div class="grid grid-cols-3 sm:inline-flex p-1 bg-surface-900 border border-slate-800 rounded-xl shrink-0">
-        <button type="button" data-filter="all" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer">Todos</button>
-        <button type="button" data-filter="watched" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer">Assistidos</button>
-        <button type="button" data-filter="pending" class="filter-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer">Pendentes</button>
-      </div>
-    </section>
+<div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-surface-800 border border-slate-700 text-sm text-white">
+<span id="toastMessage">Ação realizada</span>
+</div>
 
-    <main id="animeListContainer" class="space-y-6"></main>
+<script>
+const STORAGE_KEY='animes_lista_v3';
+const INITIAL_ANIMES=[
+{id:1,num:1,title:'Black Clover',watched:true,note:''},
+{id:2,num:2,title:'Chainsawman',watched:false,note:''},
+{id:3,num:3,title:'Dungeon ni Deai o Motomeru no wa Machigatteiru Darou ka? (DanMachi)',watched:true,note:''},
+{id:4,num:4,title:'Dororo',watched:true,note:''},
+{id:5,num:5,title:'Dragon Quest',watched:true,note:''},
+{id:6,num:6,title:'Fumetsu no Anata e',watched:true,note:'Menos a última temporada'},
+{id:7,num:7,title:'Fire Force',watched:true,note:'Menos a última temporada'},
+{id:8,num:8,title:'Golden Time',watched:true,note:''},
+{id:9,num:9,title:'Gate: Jieitai Kano Chi nite, Kaku Tatakaeri',watched:true,note:''},
+{id:10,num:10,title:'High School DxD',watched:true,note:''},
+{id:11,num:11,title:'Kono Oto Tomare!: Sounds of Life',watched:true,note:''},
+{id:12,num:12,title:'Kaiju No. 8',watched:true,note:''},
+{id:13,num:13,title:'Miira no Kaikata',watched:true,note:''},
+{id:14,num:14,title:'My Dress-Up Darling',watched:true,note:''},
+{id:15,num:15,title:'Nanatsu no Taizai',watched:true,note:''},
+{id:16,num:16,title:'Ousama ranking',watched:true,note:''},
+{id:17,num:17,title:'Plunderer',watched:true,note:''},
+{id:18,num:18,title:'Pelo Prisma do Amor',watched:true,note:'Original Netflix'},
+{id:19,num:19,title:'Quanzi Fashi',watched:true,note:''},
+{id:20,num:20,title:'Rakudai Kishi no Cavalry',watched:true,note:''},
+{id:21,num:21,title:'Sousou no Frieren',watched:true,note:''},
+{id:22,num:22,title:'Sword Art Online',watched:true,note:''},
+{id:23,num:23,title:'Slime Taoshite 300-Nen, Shinarai Uhi ni Level Max ni nattemashita',watched:true,note:''},
+{id:24,num:24,title:'Tokyo Ghoul',watched:true,note:''},
+{id:25,num:25,title:'Takt. Op Destiny',watched:true,note:''},
+{id:26,num:26,title:'The rising of the shield Hero',watched:true,note:''},
+{id:27,num:27,title:'Tokyo Revengers',watched:true,note:''},
+{id:28,num:28,title:'Vinland Saga',watched:false,note:''},
+{id:29,num:29,title:'Yamada-kun',watched:true,note:''},
+{id:30,num:30,title:'Your Lie in April',watched:true,note:''}
+];
 
-    <div id="emptyState" class="hidden text-center py-14 px-4 bg-surface-900 border border-dashed border-slate-800 rounded-2xl">
-      <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-surface-800 flex items-center justify-center text-slate-400">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <circle cx="11" cy="11" r="8" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35" />
-        </svg>
-      </div>
-      <h3 class="text-base font-semibold text-white">Nenhum anime encontrado</h3>
-      <p class="text-sm text-slate-400 mt-1">Tente outro termo de pesquisa ou mude o filtro selecionado.</p>
-    </div>
+function loadAnimes(){
+try{
+const saved=localStorage.getItem(STORAGE_KEY);
+if(saved){
+const parsed=JSON.parse(saved);
+if(Array.isArray(parsed)&&parsed.length>0){
+return parsed.map(function(item,idx){
+return{
+id:item.id!==undefined?item.id:Date.now()+idx,
+num:item.num==null?'':String(item.num).trim(),
+title:String(item.title||'').trim(),
+watched:Boolean(item.watched),
+note:String(item.note||'').trim()
+};
+});
+}
+}
+}catch(e){console.warn(e);}
+return INITIAL_ANIMES.map(function(item){return Object.assign({},item,{num:String(item.num)});});
+}
 
-    <footer class="mt-10 pt-6 border-t border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-      <p class="text-center sm:text-left">
-        Dica: toque no <span class="text-indigo-300 font-mono">#número</span> para editar a ordem ou na <span class="text-amber-300">tag amarela</span> / <span class="text-slate-300">+ obs</span> para editar observações.
-      </p>
-      <div class="flex flex-wrap items-center justify-center gap-2 shrink-0">
-        <button id="renumberBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 transition-colors cursor-pointer">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
-          </svg>
-          Renumerar (1..N)
-        </button>
-        <button id="restoreBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-800 bg-surface-900 hover:bg-surface-800 hover:text-slate-300 text-slate-400 transition-colors cursor-pointer">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5" />
-          </svg>
-          Restaurar lista inicial
-        </button>
-      </div>
-    </footer>
-  </div>
+function saveAnimes(){
+try{localStorage.setItem(STORAGE_KEY,JSON.stringify(animes));}catch(e){console.warn(e);}
+}
 
-  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-    <div class="w-full max-w-sm bg-surface-900 border border-slate-700/80 rounded-2xl p-5 shadow-2xl fade-in">
-      <h3 id="modalTitle" class="text-base font-bold text-white">Confirmar ação</h3>
-      <p id="modalMessage" class="text-sm text-slate-400 mt-1.5">Tem certeza?</p>
-      <div class="flex items-center justify-end gap-2 mt-5">
-        <button id="modalCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-300 text-sm font-medium transition-colors cursor-pointer">Cancelar</button>
-        <button id="modalConfirmBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition-colors cursor-pointer">Confirmar</button>
-      </div>
-    </div>
-  </div>
+var animes=loadAnimes();
+var currentFilter='all',searchQuery='',editingNumId=null,editingNoteId=null,pendingModalAction=null,toastTimeout=null;
 
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-surface-800 border border-slate-700 text-sm font-medium text-white shadow-xl flex items-center gap-2">
-    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-    <span id="toastMessage">Ação realizada</span>
-  </div>
-
-  <script>
-    const STORAGE_KEY = 'animes_lista_v3';
-
-    const INITIAL_ANIMES = [
-      { id: 1,  num: 1,  title: 'Black Clover', watched: true,  note: '' },
-      { id: 2,  num: 2,  title: 'Chainsawman', watched: false, note: '' },
-      { id: 3,  num: 3,  title: 'Dungeon ni Deai o Motomeru no wa Machigatteiru Darou ka? (DanMachi)', watched: true,  note: '' },
-      { id: 4,  num: 4,  title: 'Dororo', watched: true,  note: '' },
-      { id: 5,  num: 5,  title: 'Dragon Quest', watched: true,  note: '' },
-      { id: 6,  num: 6,  title: 'Fumetsu no Anata e', watched: true,  note: 'Menos a última temporada' },
-      { id: 7,  num: 7,  title: 'Fire Force', watched: true,  note: 'Menos a última temporada' },
-      { id: 8,  num: 8,  title: 'Golden Time', watched: true,  note: '' },
-      { id: 9,  num: 9,  title: 'Gate: Jieitai Kano Chi nite, Kaku Tatakaeri', watched: true,  note: '' },
-      { id: 10, num: 10, title: 'High School DxD', watched: true,  note: '' },
-      { id: 11, num: 11, title: 'Kono Oto Tomare!: Sounds of Life', watched: true,  note: '' },
-      { id: 12, num: 12, title: 'Kaiju No. 8', watched: true,  note: '' },
-      { id: 13, num: 13, title: 'Miira no Kaikata', watched: true,  note: '' },
-      { id: 14, num: 14, title: 'My Dress-Up Darling', watched: true,  note: '' },
-      { id: 15, num: 15, title: 'Nanatsu no Taizai', watched: true,  note: '' },
-      { id: 16, num: 16, title: 'Ousama ranking', watched: true,  note: '' },
-      { id: 17, num: 17, title: 'Plunderer', watched: true,  note: '' },
-      { id: 18, num: 18, title: 'Pelo Prisma do Amor', watched: true,  note: 'Original Netflix' },
-      { id: 19, num: 19, title: 'Quanzi Fashi', watched: true,  note: '' },
-      { id: 20, num: 20, title: 'Rakudai Kishi no Cavalry', watched: true,  note: '' },
-      { id: 21, num: 21, title: 'Sousou no Frieren', watched: true,  note: '' },
-      { id: 22, num: 22, title: 'Sword Art Online', watched: true,  note: '' },
-      { id: 23, num: 23, title: 'Slime Taoshite 300-Nen, Shinarai Uhi ni Level Max ni nattemashita', watched: true,  note: '' },
-      { id: 24, num: 24, title: 'Tokyo Ghoul', watched: true,  note: '' },
-      { id: 25, num: 25, title: 'Takt. Op Destiny', watched: true,  note: '' },
-      { id: 26, num: 26, title: 'The rising of the shield Hero', watched: true,  note: '' },
-      { id: 27, num: 27, title: 'Tokyo Revengers', watched: true,  note: '' },
-      { id: 28, num: 28, title: 'Vinland Saga', watched: false, note: '' },
-      { id: 29, num: 29, title: 'Yamada-kun', watched: true,  note: '' },
-      { id: 30, num: 30, title: 'Your Lie in April', watched: true,  note: '' },
-    ];
-
-    function loadAnimes() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map((item, idx) => ({
-              id: item.id !== undefined ? item.id : Date.now() + idx,
-              num: item.num === null || item.num === undefined ? '' : String(item.num).trim(),
-              title: String(item.title || '').trim(),
-              watched: Boolean(item.watched),
-              note: String(item.note || '').trim(),
-            }));
-          }
-        }
-      } catch (e) {
-        console.warn('Erro ao ler localStorage, carregando lista inicial:', e);
-      }
-      return INITIAL_ANIMES.map(item => ({ ...item, num: String(item.num) }));
-    }
-
-    function saveAnimes() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(animes));
-      } catch (e) {
-        console.warn('Erro ao salvar no localStorage:', e);
-      }
-    }
-
-    let animes = loadAnimes();
-    let currentFilter = 'all';
-    let searchQuery = '';
-    let editingNumId = null;
-    let editingNoteId = null;
-    let pendingModalAction = null;
-    let toastTimeout = null;
-
-    function getGroupLetter(title) {
-      const clean = (title || '').trim();
-      if (!clean) return '#';
-      const firstChar = clean[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-      return /[A-Z]/.test(firstChar) ? firstChar : '#';
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toastMessage').textContent = message;
-      toast.classList.remove('hidden');
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => toast.classList.add('hidden'), 2400);
-    }
-
-    function showConfirmModal(title, message, onConfirm) {
-      document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalMessage').textContent = message;
-      pendingModalAction = onConfirm;
-      document.getElementById('confirmModal').classList.remove('hidden');
-    }
-
-    function hideConfirmModal() {
-      document.getElementById('confirmModal').classList.add('hidden');
-      pendingModalAction = null;
-    }
-
-    function toggleWatched(id) {
-      const anime = animes.find(a => a.id === id);
-      if (!anime) return;
-      anime.watched = !anime.watched;
-      saveAnimes();
-      render();
-      showToast(anime.watched ? 'Marcado como assistido' : 'Marcado como pendente');
-    }
-
-    function deleteAnime(id) {
-      const anime = animes.find(a => a.id === id);
-      if (!anime) return;
-      showConfirmModal('Excluir anime', `Tem certeza que deseja excluir "${anime.title}" da sua lista?`, () => {
-        animes = animes.filter
+function getGroupLetter(title){
+var clean=(title||'').trim();
+if(!clean)return '#';
+var c=clean[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+return /[A-Z]/.test(c)?c:'#';
+}
+function escapeHtml(s){
+return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg){
+var t=document.getElementById('toast');
+document.getElementById('toastMessage').textContent=msg;
+t.classList.remove('hidden');
+clearTimeout(toastTimeout);
+toastTimeout=setTimeout(function(){t.classList.add('hidden');},2400);
+}
+function showConfirmModal(title,msg,cb){
+document.getElementById('modalTitle').textContent=title;
+document.getElementById('modalMessage').textContent=msg;
+pendingModalAction=cb;
+document.getElementById('confirmModal').classList.remove('hidden');
+}
+function hideConfirmModal(){
+document.getElementById('confirmModal').classList.add('hidden');
+pendingModalAction=null;
+}
+function toggleWatched(id){
+var a=animes.find(function(x){return x.id===id;});
+if(!a)return;
+a.watched=!a.watched;
+saveAnimes();render();
+showToast(a.watched?'Assistido':'Pendente');
+}
+function deleteAnime(id){
+var a=animes.find(function(x){return x.id===id;});
+if(!a)return;
+showConfirmModal('Excluir anime','Excluir "'+a.title+'"?',function(){
+animes=animes.filter(function(x){return x.id!==id;});
+saveAnimes();render();showToast('Excluído');
+});
+}
+function startEditNum(id){
+editingNumId=id;editingNoteId=null;render();
+var el=document.querySelector('input[data-edit-num="'+id+'"]');
+if(el){el.focus();el.select();}
+}
+function saveEditNum(id,val){
+var a=animes.find(function(x){return x.id===id;});
+if(!a)return;
+a.num=String(val||'').trim();
+editingNumId=null;saveAnimes();render();showToast('Número atualizado');
+}
+function startEditNote(id){
+editingNoteId=id;editingNumId=null;render();
+var el=document.querySelector('input[data-edit-note="'+id+'"]');
+if(el){el.focus();el.select();}
+}
+function saveEditNote(id,val){
+var a=animes.find(function(x){return x.id===id;});
+if(!a)return;
+a.note=String(val||'').trim();
+editingNoteId=null;saveAnimes();render();showToast('Observação atualizada');
+}
+function getFilteredAnimes(){
+var q=searchQuery.trim().toLowerCase();
+return animes.filter(function(a){
+if(currentFilter==='watched'&&!a.watched)return false;
+if(currentFilter==='pending'&&a.watched)return false;
+if(!q)return true;
+return (a.title+' '+a.num+' '+a.note).toLowerCase().indexOf(q)!==-1;
+});
+}
+function compareAnimes(a,b){
+var la=getGroupLetter(a.title),lb=getGroupLetter(b.title);
+if(la==='#'&&lb!=='#')return 1;
+if(lb==='#'&&la!=='#')return -1;
+if(la!==lb)return la.localeCompare(lb,'pt-BR');
+var na=parseInt(a.num,10),nb=parseInt(b.num,10);
+var ah=!isNaN(na),bh=!isNaN(nb);
+if(ah&&bh&&na!==nb)return na-nb;
+if(ah!==bh)return ah?-1:1;
+return a.title.localeCompare(b.title,'pt-BR',{sensitivity:'base'});
+}
+function renderStats(){
+var total=animes.length;
+var w=animes.filter(function(a){return a.watched;}).length;
+var p=total-w;
+var pct=total>0?Math.round((w/total)*100):0;
+document.getElementById('statTotal').textContent=total;
+document.getElementById('statWatched').textContent=w;
+document.getElementById('statPending').textContent=p;
+document.getElementById('progressText').textContent=pct+'%';
+document.getElementById('progressBar').style.width=pct+'%';
+}
+function render(){
+renderStats();
+var box=document.getElementById('animeListContainer');
+var empty=document.getElementById('emptyState');
+var list=getFilteredAnimes().slice().sort(compareAnimes);
+if(!list.length){box.innerHTML='';empty.classList.remove('hidden');return;}
+empty.classList.add('hidden');
+var groups={};
+list.forEach(function(a){
+var l=getGroupLetter(a.title);
+if(!groups[l])groups[l]=[];
+groups[l].push(a);
+});
+var letters=Object.keys(groups).sort(function(a,b){
+if(a==='#')return 1;
+if(b==='#')return -1;
+return a.localeCompare(b,'pt-BR');
+});
+var html='';
+letters.forEach(function(l){
+html+='<section><div class="flex items-center gap-2 mb-2"><span class="w-7 h-7 flex items-center justify-center rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-bold">'+escapeHtml(l)+'</span><span class="text-xs text-slate-500">'+groups[l].length+' animes</span></div><ul class="space-y-2">';
+groups[l].forEach(function(a){
+var numHtml=editingNumId===a.id
+?'<input type="text" data-edit-num="'+a.id+'" value="'+escapeHtml(a.num)+'" class="w-16 px-2 py-1 rounded-lg bg-surface-700 border border-indigo-500 text-xs text-white text-center"/>'
+:'<button type="button" data-action="edit-num" data-id="'+a.id+'" class="px-2 py-1 rounded-lg bg-surface-800 border border-slate-700 text-xs font-mono text-indigo-300">'+(a.num?'#'+escapeHtml(a.num):'#')+'</button>';
+var noteHtml=editingNoteId===a.id
+?'<input type="text" data-edit-note="'+a.id+'" value="'+escapeHtml(a.note)+'" class="flex-1 px-2 py-1 rounded-lg bg-surface-700 border border-amber-500 text-xs text-white"/>'
+:(a.note
+?'<button type="button" data-action="edit-note" data-id="'+a.id+'" class="px-2 py-1 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs text-left break-words">'+escapeHtml(a.note)+'</button>'
+:'<button type="button" data-action="edit-note" data-id="'+a.id+'" class="px-2 py-1 rounded-lg bg-surface-800/60 border border-dashed border-slate-700 text-slate-500 text-xs">+ obs</button>');
+html+='<li class="bg-surface-900 border border-slate-800 rounded-xl px-3 py-2.5 flex items-start gap-2.5">'
++'<button type="button" data-action="toggle" data-id="'+a.id+'" class="w-6 h-6 shrink-0 rounded-lg border flex items-center justify-center '+(a.watched?'bg-emerald-500 border-emerald-500 text-white':'bg-surface-800 border-slate-700')+'">'+(a.watched?'✓':'')+'</button>'
++'<div class="flex-1 min-w-0 flex flex-col gap-1.5">'
++'<span class="text-sm break-words '+(a.watched?'text-slate-400 line-through':'text-white')+'">'+escapeHtml(a.title)+'</span>'
++'<div class="flex items-center gap-1.5 flex-wrap">'+numHtml+noteHtml+'</div>'
++'</div>'
++'<button type="button" data-action="delete" data-id="'+a.id+'" class="p-1.5 text-slate-500">🗑</button>'
++'</li>';
+});
+html+='</ul></section>';
+});
+box.innerHTML=html;
+}
+function updateFilterButtons(){
+document.querySelectorAll('.filter-btn').forEach(function(b){
+var on=b.dataset.filter===currentFilter;
+b.classList.toggle('bg-indigo-600',on);
+b.classList.toggle('text-white',on);
+b.classList.toggle('text-slate-400',!on);
+});
+}
+document.getElementById('toggleFormBtn').addEventListener('click',function(){
+var w=document.getElementById('addFormWrapper');
+w.classList.toggle('hidden');
+if(!w.classList.contains('hidden'))document.getElementById('animeTitle').focus();
+});
+document.getElementById('cancelFormBtn').addEventListener('click',function(){
+document.getElementById('addAnimeForm').reset();
+document.getElementById('addFormWrapper').classList.add('hidden');
+});
+document.getElementById('addAnimeForm').addEventListener('submit',function(e){
+e.preventDefault();
+var title=document.getElementById('animeTitle').value.trim();
+if(!title)return;
+animes.push({
+id:Date.now(),
+num:document.getElementById('animeNum').value.trim(),
+title:title,
+watched:document.getElementById('animeWatched').checked,
+note:document.getElementById('animeNote').value.trim()
+});
+saveAnimes();
+document.getElementById('addAnimeForm').reset();
+document.getElementById('addFormWrapper').classList.add('hidden');
+render();showToast('Anime adicionado');
+});
+document.querySelectorAll('.filter-btn').forEach(function(b){
+b.addEventListener('click',function(){
+currentFilter=b.dataset.filter;
+updateFilterButtons();render();
+});
+});
+document.getElementById('searchInput').addEventListener('input',function(e){
+searchQuery=e.target.value;render();
+});
+document.getElementById('animeListContainer').addEventListener('click',function(e){
+var el=e.target.closest('[data-action]');
+if(!el)return;
+var id=Number(el.dataset.id),act=el.dataset.action;
+if(act==='toggle')toggleWatched(id);
+else if(act==='delete')deleteAnime(id);
+else if(act==='edit-num')startEditNum(id);
+else if(act==='edit-note')startEditNote(id);
+});
+document.getElementById('animeListContainer').addEventListener('keydown',function(e){
+var t=e.target;
+if(t.matches('input[data-edit-num]')){
+if(e.key==='Enter')saveEditNum(Number(t.dataset.editNum),t.value);
+else if(e.key==='Escape'){editingNumId=null;render();}
+}else if(t.matches('input[data-edit-note]')){
+if(e.key==='Enter')saveEditNote(Number(t.dataset.editNote),t.value);
+else if(e.key==='Escape'){editingNoteId=null;render();}
+}
+});
+document.getElementById('renumberBtn').addEventListener('click',function(){
+showConfirmModal('Renumerar','Substituir números por 1..N?',function(){
+animes.slice().sort(compareAnimes).forEach(function(a,i){a.num=String(i+1);});
+saveAnimes();render();showToast('Renumerado');
+});
+});
+document.getElementById('restoreBtn').addEventListener('click',function(){
+showConfirmModal('Restaurar','Restaurar os 30 animes originais?',function(){
+animes=INITIAL_ANIMES.map(function(i){return Object.assign({},i,{num:String(i.num)});});
+saveAnimes();render();showToast('Restaurado');
+});
+});
+document.getElementById('modalCancelBtn').addEventListener('click',hideConfirmModal);
+document.getElementById('modalConfirmBtn').addEventListener('click',function(){
+var cb=pendingModalAction;hideConfirmModal();
+if(typeof cb==='function')cb();
+});
+updateFilterButtons();
+render();
+if('serviceWorker' in navigator){
+window.addEventListener('load',function(){
+navigator.serviceWorker.register('./sw.js').catch(function(){});
+});
+}
+</script>
+</body>
+</html>
