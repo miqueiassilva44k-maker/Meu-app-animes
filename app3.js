@@ -62,21 +62,32 @@ updatingAll=true;
 const btn=$('updateAllBtn');
 const list=animes.slice();
 const total=list.length;
-let done=0;
+let done=0,failed=0;
 if(btn){btn.disabled=true;btn.textContent='⏳ 0/'+total}
 window.__silent=true;
 window.__noPicker=true;
-for(let i=0;i<total;i++){
-try{await fetchMeta(list[i].id)}catch(e){}
+const origRender=window.render;
+window.render=function(){};
+const CONC=3;
+let idx=0;
+async function worker(){
+while(idx<list.length){
+const item=list[idx++];
+try{await fetchMeta(item.id)}catch(e){failed++}
 done++;
-if(btn)btn.textContent='⏳ '+done+'/'+total;
-await new Promise(r=>setTimeout(r,500));
+if(btn)btn.textContent='⏳ '+done+'/'+total+(failed?' ('+failed+' falhas)':'');
+await new Promise(r=>setTimeout(r,120));
 }
+}
+const ws=[];
+for(let i=0;i<CONC;i++)ws.push(worker());
+await Promise.all(ws);
+window.render=origRender;
 window.__silent=false;
 window.__noPicker=false;
 if(btn){btn.disabled=false;btn.textContent='🔄 Atualizar todos'}
 render();
-toast('Atualização concluída');
+toast(failed?'Atualização concluída ('+failed+' falhas)':'Atualização concluída');
 updatingAll=false;
 }
 async function expB(){
