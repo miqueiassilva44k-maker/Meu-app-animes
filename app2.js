@@ -3,27 +3,43 @@ Object.assign(AL,{
 });
 async function translatePt(t){t=(t||'').trim();if(!t)return'';try{const c=new AbortController(),to=setTimeout(()=>c.abort(),3500);const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q='+encodeURIComponent(t),{signal:c.signal});clearTimeout(to);if(r.ok){const j=await r.json(),out=(j&&j[0]||[]).map(x=>x&&x[0]||'').join('').trim();if(out&&norm(out)!==norm(t))return out}}catch(e){}return''}
 async function gql2(q,v){for(let t=0;t<3;t++){try{const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,variables:v})});if(r.status===429){await new Promise(x=>setTimeout(x,1200*(t+1)));continue}if(!r.ok)throw 0;return r.json()}catch(e){if(t===2)throw e;await new Promise(x=>setTimeout(x,500))}}throw 0}
-const CORE='id type format episodes duration status season seasonYear startDate{year month day} endDate{year month day} title{romaji english userPreferred}';
+const CORE='id type format episodes duration status season seasonYear startDate{year month day} endDate{year month day} title{romaji english native userPreferred}';
 const rel=d=>d<=0?'':'relations{edges{relationType node{'+CORE+' '+rel(d-1)+'}}}';
-const QID='query($id:Int){Media(id:$id,type:ANIME){'+CORE+' title{romaji english native userPreferred} synonyms '+rel(2)+'}}';
-const Q2='query($ids:[Int]){Page(perPage:25){media(id_in:$ids,type:ANIME){'+CORE+' '+rel(2)+'}}}';
-const Q1='query($s:String){Page(perPage:5){media(search:$s,type:ANIME){'+CORE+' title{romaji english native userPreferred} synonyms}}}';
+const QID='query($id:Int){Media(id:$id,type:ANIME){'+CORE+' synonyms '+rel(2)+'}}';
+const Q2='query($ids:[Int]){Page(perPage:10){media(id_in:$ids,type:ANIME){'+CORE+' relations{edges{relationType node{'+CORE+'}}}}}}';
+const Q1='query($s:String){Page(perPage:5){media(search:$s,type:ANIME){'+CORE+' synonyms}}}';
+const mapF=f=>{const m={TV:'TV',TV_SHORT:'TV_SHORT',MOVIE:'MOVIE',OVA:'OVA',ONA:'ONA',SPECIAL:'SPECIAL',MUSIC:'MUSIC',Movie:'MOVIE',Special:'SPECIAL',Music:'MUSIC'};return m[f]||String(f||'').toUpperCase()};
+const mapS=s=>{const m={'Finished Airing':'FINISHED','Currently Airing':'RELEASING','Not yet aired':'NOT_YET_RELEASED',finished:'FINISHED',current:'RELEASING',upcoming:'NOT_YET_RELEASED',tba:'NOT_YET_RELEASED',unreleased:'NOT_YET_RELEASED',FINISHED:'FINISHED',RELEASING:'RELEASING',NOT_YET_RELEASED:'NOT_YET_RELEASED',CANCELLED:'CANCELLED',HIATUS:'HIATUS'};return m[s]||''};
+async function sAni(q){const j=await gql2(Q1,{s:q}),arr=j?.data?.Page?.media||[];return arr.map(m=>({src:'anilist',id:m.id,anilistId:m.id,mainTitle:m.title?.userPreferred||m.title?.romaji||m.title?.english||'',titles:[m.title?.romaji,m.title?.english,m.title?.native,m.title?.userPreferred,...(m.synonyms||[])].filter(Boolean),format:m.format||'',episodes:m.episodes||'',duration:m.duration||'',status:m.status||'',season:m.season||'',year:m.seasonYear||m.startDate?.year||'',startDate:m.startDate,endDate:m.endDate,raw:m}))}
+async function sJik(q){const r=await fetch('https://api.jikan.moe/v4/anime?q='+encodeURIComponent(q)+'&limit=6&sfw=true');if(!r.ok)throw 0;const j=await r.json();return (j?.data||[]).map(x=>({src:'jikan',id:x.mal_id,malId:x.mal_id,mainTitle:x.title_english||x.title||'',titles:[x.title,x.title_english,x.title_japanese,...((x.titles||[]).map(t=>t.title))].filter(Boolean),format:mapF(x.type),episodes:x.episodes||'',duration:x.duration||'',status:mapS(x.status),season:(x.season||'').toUpperCase(),year:x.year||x.aired?.prop?.from?.year||'',startDate:x.aired?.from,endDate:x.aired?.to,image:x.images?.jpg?.image_url||'',raw:x}))}
+function bg(s){const b=new Set();for(let i=0;i<s.length-1;i++)b.add(s.slice(i,i+2));return b}
+function sim(a,b){a=norm(a);b=norm(b);if(!a||!b)return 0;if(a===b)return 1;if(a.includes(b)||b.includes(a))return .85;const ba=bg(a),bb=bg(b);let it=0;ba.forEach(x=>{if(bb.has(x))it++});const dice=(2*it)/(ba.size+bb.size||1);const wa=new Set(a.split(' ')),wb=new Set(b.split(' '));let wi=0;wa.forEach(w=>{if(w.length>1&&wb.has(w))wi++});return Math.max(dice*.8,wi/(wa.size+wb.size-wi||1))}
+function scoreCand(c,qs){let best=0;const ts=(c.titles||[]).map(norm).filter(Boolean);qs.forEach(q=>{const qn=norm(q);if(!qn)return;ts.forEach(t=>{let s=0;if(t===qn)s=120;else if(t.includes(qn)||qn.includes(t))s=85+Math.min(10,t.length/10);else s=Math.round(sim(qn,t)*60);if(s>best)best=s})});const f=String(c.format||'');if(f==='TV'||f==='TV_SHORT')best+=6;else if(f==='MOVIE')best+=5;else if(f==='ONA')best+=4;else if(f==='OVA')best+=2;return best}
+function dedupC(arr){const m=new Map();arr.forEach(c=>{const k=(c.anilistId?'a'+c.anilistId:'')||(c.malId?'m'+c.malId:'')||norm(c.mainTitle);if(!m.has(k))m.set(k,c)});return[...m.values()]}
+async function getAniById(id){const j=await gql2(QID,{id});return j?.data?.Media||null}
+const dNum=d=>!d?0:(d.year||0)*10000+(d.month||0)*100+(d.day||0);
+function okRelT(r){return ['SEQUEL','PREQUEL','PARENT','ALTERNATIVE'].includes(r)}
+function okFmt(n,mf){const f=n.format||'';if(mf==='OVA')return f==='OVA';if(mf==='MOVIE')return false;return f==='TV'||f==='TV_SHORT'||f==='ONA'}
 function sKey(n){
 let t=(n.title&&(n.title.romaji||n.title.english||n.title.userPreferred))||'';
 t=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-if(!t)return'id'+(n.id||'');
-t=t.replace(/\b(?:the\s+)?final\s+(?:season|chapters?|part)\b.*$/,'final ');
-t=t.replace(/\b(?:season|temporada)\s*(\d+)\b/g,'s$1 ');
+t=t.replace(/\(.*?\)/g,' ');
+t=t.replace(/\bthe\s+final\s+season\b.*$/,'final ');
+t=t.replace(/\bfinal\s+season\b.*$/,'final ');
+t=t.replace(/\bfinal\s+chapters?\b.*$/,'final ');
+t=t.replace(/\bkanketsu[- ]?hen\b.*$/,'final ');
+t=t.replace(/\bseason\s*(\d+)\b/g,'s$1 ');
+t=t.replace(/\btemporada\s*(\d+)\b/g,'s$1 ');
 t=t.replace(/\b(\d+)(?:st|nd|rd|th)\s+season\b/g,'s$1 ');
 t=t.replace(/\b(\d+)(?:st|nd|rd|th)\s+cour\b/g,' ');
+t=t.replace(/\b(?:first|second|third|fourth|fifth|1st|2nd|3rd|4th)\s+cour\b/g,' ');
 t=t.replace(/\b(?:part|cour|parte)\s*\d+\b/g,' ');
-t=t.replace(/\b(?:season|temporada)\s+final\b/g,'final ');
-t=t.replace(/\b(ii|iii|iv|v|vi)\b/g,m=>({ii:'2',iii:'3',iv:'4',v:'5',vi:'6'}[m]));
+t=t.replace(/\b(?:part|cour|parte)\b/g,' ');
+t=t.replace(/\b(?:first|second|third|fourth|fifth)\b/g,' ');
+t=t.replace(/\b(ii|iii|iv|v|vi)\b/g,function(m){return({ii:'2',iii:'3',iv:'4',v:'5',vi:'6'}[m]||m)});
 t=t.replace(/[^a-z0-9]+/g,' ').trim();
 return t||('id'+(n.id||''));
 }
-function okRelT(r){return ['SEQUEL','PREQUEL','PARENT','ALTERNATIVE'].includes(r)}
-function okFmt(n,mf){const f=n.format||'';if(mf==='OVA')return f==='OVA';if(mf==='MOVIE')return false;return f==='TV'||f==='TV_SHORT'||f==='ONA'}
 async function expandTree(root){
 const map=new Map();
 const walk=n=>{
@@ -37,9 +53,9 @@ if(okRelT(e.relationType)&&e.node&&okFmt(e.node,root.format||''))walk(e.node);
 }
 };
 walk(root);
-for(let r=0;r<5;r++){
+for(let r=0;r<8;r++){
 const need=[];
-map.forEach(n=>{if(n&&n.type==='ANIME'&&okFmt(n,root.format||'')&&!n._exp&&need.length<25)need.push(n.id)});
+map.forEach(n=>{if(n&&n.type==='ANIME'&&okFmt(n,root.format||'')&&!n._exp&&need.length<10)need.push(n.id)});
 if(!need.length)break;
 try{
 const j=await gql2(Q2,{ids:need}),arr=j?.data?.Page?.media||[];
