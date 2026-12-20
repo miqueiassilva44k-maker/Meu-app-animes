@@ -19,9 +19,14 @@ const tr=ws.map(w=>WPT[w]||w).join(' ');
 return tr&&norm(tr)!==norm(t)?tr:'';
 }
 async function gql2(q,v){
+for(let t=0;t<4;t++){
 const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,variables:v})});
+if(r.status===429){await new Promise(x=>setTimeout(x,1500*(t+1)));continue}
 if(!r.ok)throw 0;
 return r.json();
+}
+throw 0;
+}
 }
 const Q2='query($ids:[Int]){Page(perPage:25){media(id_in:$ids,type:ANIME){id format episodes type relations{edges{relationType node{id format episodes type}}}}}}';
 const mapF=f=>{const m={TV:'TV',TV_SHORT:'TV_SHORT',MOVIE:'MOVIE',OVA:'OVA',ONA:'ONA',SPECIAL:'SPECIAL',MUSIC:'MUSIC',Movie:'MOVIE',Special:'SPECIAL',Music:'MUSIC',movie:'MOVIE',special:'SPECIAL',music:'MUSIC'};return m[f]||String(f||'').toUpperCase()};
