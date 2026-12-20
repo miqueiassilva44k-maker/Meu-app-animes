@@ -38,7 +38,7 @@ const $=id=>document.getElementById(id);
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const grp=t=>{t=(t||'').trim();if(!t)return'#';const c=t[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();return/[A-Z]/.test(c)?c:'#'};
-const toast=m=>{const t=$('toast');$('toastMessage').textContent=m;t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),2500)};
+const toast=m=>{if(window.__silent)return;const t=$('toast');$('toastMessage').textContent=m;t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),2500)};
 const confirmM=(t,m,cb)=>{$('modalTitle').textContent=t;$('modalMessage').textContent=m;modalCb=cb;$('confirmModal').classList.remove('hidden')};
 const hideM=()=>{$('confirmModal').classList.add('hidden');modalCb=null};
 const FMT={TV:'📺 TV',TV_SHORT:'📺 TV Curta',MOVIE:'🎬 Filme',OVA:'💿 OVA',ONA:'🌐 ONA',SPECIAL:'✨ Especial',MUSIC:'🎵 Clipe'};
@@ -60,6 +60,7 @@ animes.sort(cmp).forEach((a,i)=>{a.num=String(i+1)});
 save();
 }
 const toggle=id=>{const a=animes.find(x=>x.id===id);if(!a)return;a.watched=!a.watched;save();render();toast(a.watched?'Assistido':'Pendente')};
+const toggleFav=id=>{const a=animes.find(x=>x.id===id);if(!a)return;a.fav=!a.fav;save();render();toast(a.fav?'Favoritado':'Removido dos favoritos')};
 const del=id=>{const a=animes.find(x=>x.id===id);if(!a)return;confirmM('Excluir anime','Excluir "'+a.title+'"?',()=>{animes=animes.filter(x=>x.id!==id);renumberAll();render();toast('Excluído')})};
 const editO=id=>{editNote=id;render();const e=document.querySelector('input[data-edit-note="'+id+'"]');if(e){e.focus();e.select()}};
 const saveO=(id,v)=>{const a=animes.find(x=>x.id===id);if(!a)return;a.note=String(v||'').trim();editNote=null;save();render();toast('Observação atualizada')};
@@ -71,6 +72,7 @@ const box=$('animeListContainer'),empty=$('emptyState'),q=query.trim().toLowerCa
 const list=animes.filter(a=>{
 if(filter==='watched'&&!a.watched)return false;
 if(filter==='pending'&&a.watched)return false;
+if(filter==='fav'&&!a.fav)return false;
 if(!q)return true;
 return(a.title+' '+a.num+' '+a.note).toLowerCase().includes(q);
 }).sort(cmp);
@@ -86,7 +88,8 @@ const note=editNote===a.id
 ?'<input class="inp" style="flex:1;padding:3px 6px;font-size:12px" data-edit-note="'+a.id+'" value="'+esc(a.note)+'"/>'
 :(a.note?'<button type="button" class="note" data-action="edit-note" data-id="'+a.id+'">'+esc(a.note)+'</button>':'<button type="button" class="note empty" data-action="edit-note" data-id="'+a.id+'">+ obs</button>');
 const icon=loading[a.id]?'⏳':(a.startDate||a.seasons||a.format?'🔄':'🔍');
-html+='<li class="item"><button type="button" class="chk '+(a.watched?'on':'')+'" data-action="toggle" data-id="'+a.id+'">'+(a.watched?'✓':'')+'</button><div class="body"><span class="title '+(a.watched?'on':'')+'">'+esc(a.title)+'</span><div class="tags">'+num+note+'</div>'+metaH(a)+'</div><div class="acts"><button type="button" class="icon-btn" data-action="fetch-meta" data-id="'+a.id+'" title="Buscar dados">'+icon+'</button><button type="button" class="icon-btn" data-action="delete" data-id="'+a.id+'" title="Excluir">🗑</button></div></li>';
+const star='<button type="button" class="icon-btn star'+(a.fav?' on':'')+'" data-action="fav" data-id="'+a.id+'" title="Favorito">'+(a.fav?'★':'☆')+'</button>';
+html+='<li class="item"><button type="button" class="chk '+(a.watched?'on':'')+'" data-action="toggle" data-id="'+a.id+'">'+(a.watched?'✓':'')+'</button><div class="body"><span class="title '+(a.watched?'on':'')+'">'+esc(a.title)+'</span><div class="tags">'+num+note+'</div>'+metaH(a)+'</div><div class="acts">'+star+'<button type="button" class="icon-btn" data-action="fetch-meta" data-id="'+a.id+'" title="Buscar dados">'+icon+'</button><button type="button" class="icon-btn" data-action="delete" data-id="'+a.id+'" title="Excluir">🗑</button></div></li>';
 });
 html+='</ul>';
 });
@@ -100,7 +103,7 @@ $('addAnimeForm').onsubmit=e=>{
 e.preventDefault();
 const t=$('animeTitle').value.trim();if(!t)return;
 const id=Date.now();
-animes.push({id,num:'',title:t,watched:$('animeWatched').checked,note:$('animeNote').value.trim()});
+animes.push({id,num:'',title:t,watched:$('animeWatched').checked,note:$('animeNote').value.trim(),fav:false});
 renumberAll();
 closeForm();render();toast('Anime adicionado');
 if(typeof fetchMeta==='function')fetchMeta(id);
@@ -111,6 +114,7 @@ $('animeListContainer').onclick=e=>{
 const el=e.target.closest('[data-action]');if(!el)return;
 const id=+el.dataset.id,act=el.dataset.action;
 if(act==='toggle')toggle(id);
+else if(act==='fav')toggleFav(id);
 else if(act==='delete')del(id);
 else if(act==='edit-note')editO(id);
 else if(act==='fetch-meta'&&typeof fetchMeta==='function')fetchMeta(id,true);
@@ -127,7 +131,7 @@ const t=e.target;
 if(t.matches('input[data-edit-note]'))saveO(+t.dataset.editNote,t.value);
 };
 $('renumberBtn').onclick=()=>confirmM('Renumerar','Reorganizar e numerar de 1..N?',()=>{renumberAll();render();toast('Renumerado')});
-$('restoreBtn').onclick=()=>confirmM('Restaurar','Restaurar os 30 animes originais?',()=>{animes=INIT.map(x=>({...x}));renumberAll();render();toast('Restaurado')});
+$('restoreBtn').onclick=()=>confirmM('Restaurar','Restaurar os 30 animes originais?',()=>{animes=INIT.map(x=>({...x,fav:false}));renumberAll();render();toast('Restaurado')});
 $('modalCancelBtn').onclick=hideM;
 $('modalConfirmBtn').onclick=()=>{const cb=modalCb;hideM();if(typeof cb==='function')cb()};
 renumberAll();
