@@ -30,24 +30,40 @@ const RAW=`1|1|1||Black Clover
 29|29|1||Yamada-kun
 30|30|1||Your Lie in April`;
 const INIT=RAW.split('\n').map(l=>{const p=l.split('|');return{id:+p[0],num:p[1],watched:p[2]==='1',note:p[3],title:p[4]}});
-const load=()=>{try{const s=localStorage.getItem(KEY),a=s&&JSON.parse(s);if(Array.isArray(a)&&a.length)return a}catch(e){}return INIT.map(x=>({...x}))};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(animes))}catch(e){}};
-let animes=load(),filter='all',query='',editNum=null,editNote=null,modalCb=null,toastT=null,altTarget=null;
-const loading={};
 const $=id=>document.getElementById(id);
+const pad=n=>n<10?'0'+n:''+n;
+const fmtD=d=>{
+if(!d)return'';
+if(typeof d==='object'){
+if(d.year&&d.month&&d.day)return pad(d.day)+'/'+pad(d.month)+'/'+d.year;
+if(d.year&&d.month)return pad(d.month)+'/'+d.year;
+if(d.year)return String(d.year);
+return'';
+}
+const s=String(d).trim();
+if(!s||s==='[object Object]'||/^\[object/i.test(s)||s==='null'||s==='undefined')return'';
+const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+if(m)return m[3]+'/'+m[2]+'/'+m[1];
+const m2=s.match(/^(\d{4})-(\d{2})/);
+if(m2)return m2[2]+'/'+m2[1];
+return s;
+};
+const sanitize=a=>{if(!a||typeof a!=='object')return a;a.startDate=fmtD(a.startDate);a.endDate=fmtD(a.endDate);if(a.seasonParts&&typeof a.seasonParts!=='string')a.seasonParts='';return a};
+const load=()=>{try{const s=localStorage.getItem(KEY),a=s&&JSON.parse(s);if(Array.isArray(a)&&a.length)return a.map(sanitize)}catch(e){}return INIT.map(x=>sanitize({...x}))};
+const save=()=>{try{animes.forEach(sanitize);localStorage.setItem(KEY,JSON.stringify(animes))}catch(e){}};
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const grp=t=>{t=(t||'').trim();if(!t)return'#';const c=t[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();return/[A-Z]/.test(c)?c:'#'};
-const toast=m=>{if(window.__silent)return;const t=$('toast');$('toastMessage').textContent=m;t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),2500)};
+let animes=load(),filter='all',query='',editNote=null,modalCb=null,toastT=null;
+const loading={};
+const toast=m=>{if(window.__silent)return;const t=$('toast');if(!t)return;$('toastMessage').textContent=m;t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),2500)};
 const confirmM=(t,m,cb)=>{$('modalTitle').textContent=t;$('modalMessage').textContent=m;modalCb=cb;$('confirmModal').classList.remove('hidden')};
 const hideM=()=>{$('confirmModal').classList.add('hidden');modalCb=null};
 const FMT={TV:'📺 TV',TV_SHORT:'📺 TV Curta',MOVIE:'🎬 Filme',OVA:'💿 OVA',ONA:'🌐 ONA',SPECIAL:'✨ Especial',MUSIC:'🎵 Clipe'};
 const ST={FINISHED:'Finalizado',RELEASING:'Em lançamento',NOT_YET_RELEASED:'Em breve',CANCELLED:'Cancelado',HIATUS:'Em hiato'};
 const SEA={WINTER:'Inverno',SPRING:'Primavera',SUMMER:'Verão',FALL:'Outono'};
-const AL={'ataque dos titas':'Attack on Titan','ataque dos titãs':'Attack on Titan','a voz do silencio':'A Silent Voice','a voz do silêncio':'A Silent Voice','seu nome':'Your Name','a viagem de chihiro':'Spirited Away','o castelo animado':"Howl's Moving Castle",'a princesa mononoke':'Princess Mononoke','meu vizinho totoro':'My Neighbor Totoro','pelo prisma do amor':'Bloom Into You'};
-const pad=n=>n<10?'0'+n:''+n;
-const fmtD=d=>{if(!d)return'';if(typeof d==='string'){const m=d.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];const m2=d.match(/^(\d{4})-(\d{2})/);if(m2)return m2[2]+'/'+m2[1];return d}if(d.year&&d.month&&d.day)return pad(d.day)+'/'+pad(d.month)+'/'+d.year;if(d.year&&d.month)return pad(d.month)+'/'+d.year;if(d.year)return''+d.year;return''};
-const metaH=a=>{const p=[];if(a.format)p.push(FMT[a.format]||a.format);const mM=a.format==='MOVIE';if(!mM&&a.seasons&&+a.seasons>0)p.push('📚 '+a.seasons+(+a.seasons===1?' temporada':' temporadas'));if(a.seasonParts)p.push('🔀 '+a.seasonParts);if(mM){if(a.duration)p.push(a.duration+' min')}else{if(a.episodes)p.push(a.episodes+' eps');else if(a.duration)p.push(a.duration+' min/ep')}if(a.startDate)p.push('📅 '+a.startDate);else{const y=a.year||'',s=SEA[a.season]||'';if(s&&y)p.push(s+' '+y);else if(y)p.push(y)}if(a.endDate)p.push('🏁 '+a.endDate);if(a.status&&ST[a.status])p.push(ST[a.status]);return p.length?'<div class="meta">'+p.map(x=>'<span class="mtag">'+esc(x)+'</span>').join('')+'</div>':''};
+const AL={'ataque dos titas':'Attack on Titan','ataque dos titãs':'Attack on Titan','pelo prisma do amor':'Bloom Into You','quanzi fashi':'Quanzhi Fashi','quanzhi fashi':'Quanzhi Fashi'};
+const metaH=a=>{const p=[];if(a.format)p.push(FMT[a.format]||a.format);const mM=a.format==='MOVIE';if(!mM&&a.seasons&&+a.seasons>0)p.push('📚 '+a.seasons+(+a.seasons===1?' temporada':' temporadas'));if(a.seasonParts)p.push('🔀 '+a.seasonParts);if(mM){if(a.duration)p.push(a.duration+' min')}else{if(a.episodes)p.push(a.episodes+' eps');else if(a.duration)p.push(a.duration+' min/ep')}const sd=fmtD(a.startDate);if(sd)p.push('📅 '+sd);else{const y=a.year||'',s=SEA[a.season]||'';if(s&&y)p.push(s+' '+y);else if(y)p.push(y)}const ed=fmtD(a.endDate);if(ed)p.push('🏁 '+ed);if(a.status&&ST[a.status])p.push(ST[a.status]);return p.length?'<div class="meta">'+p.map(x=>'<span class="mtag">'+esc(x)+'</span>').join('')+'</div>':''};
 const cmp=(a,b)=>{const la=grp(a.title),lb=grp(b.title);if(la==='#'&&lb!=='#')return 1;if(lb==='#'&&la!=='#')return -1;if(la!==lb)return la.localeCompare(lb,'pt-BR');return a.title.localeCompare(b.title,'pt-BR',{sensitivity:'base'})};
 function renumberAll(){animes.sort(cmp).forEach((a,i)=>{a.num=String(i+1)});save()}
 const toggle=id=>{const a=animes.find(x=>x.id===id);if(!a)return;a.watched=!a.watched;save();render();toast(a.watched?'Assistido':'Pendente')};
@@ -95,7 +111,7 @@ e.preventDefault();const t=$('animeTitle').value.trim();if(!t)return;
 const id=Date.now();
 animes.push({id,num:'',title:t,watched:$('animeWatched').checked,note:$('animeNote').value.trim(),fav:false});
 renumberAll();closeForm();render();toast('Anime adicionado');
-if(typeof fetchMeta==='function')fetchMeta(id);
+if(typeof fetchMeta==='function')fetchMeta(id,true);
 };
 document.querySelectorAll('.fbtn').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;updF();render()});
 $('searchInput').oninput=e=>{query=e.target.value;render()};
