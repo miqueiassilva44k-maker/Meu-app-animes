@@ -60,7 +60,15 @@ if(window.__batchMode)return;
 const total=animes.length,w=animes.filter(a=>a.watched).length,p=total-w,pct=total?Math.round(w/total*100):0;
 $('statTotal').textContent=total;$('statWatched').textContent=w;$('statPending').textContent=p;$('progressText').textContent=pct+'%';$('progressBar').style.width=pct+'%';
 const box=$('animeListContainer'),empty=$('emptyState'),q=query.trim().toLowerCase();
-const list=animes.filter(a=>{if(filter==='watched'&&!a.watched)return false;if(filter==='pending'&&a.watched)return false;if(filter==='fav'&&!a.fav)return false;if(!q)return true;return(a.title+' '+a.num+' '+a.note).toLowerCase().includes(q)}).sort(cmp);
+const list=animes.filter(a=>{
+if(filter==='watched'&&!a.watched)return false;
+if(filter==='pending'&&a.watched)return false;
+if(filter==='fav'&&!a.fav)return false;
+if(filter==='finished'&&a.status!=='FINISHED')return false;
+if(filter==='upcoming'&&!['RELEASING','NOT_YET_RELEASED','HIATUS'].includes(a.status))return false;
+if(!q)return true;
+return(a.title+' '+a.num+' '+a.note).toLowerCase().includes(q);
+}).sort(cmp);
 if(!list.length){box.innerHTML='';empty.classList.remove('hidden');return}
 empty.classList.add('hidden');
 const g={};list.forEach(a=>{const l=grp(a.title);(g[l]=g[l]||[]).push(a)});
