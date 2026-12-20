@@ -66,19 +66,26 @@ window.__silent=true;window.__noPicker=true;
 const origRender=window.render;
 window.render=function(){};
 try{
-const CONC=3;let idx=0;
+const CONC=5;let idx=0;
 async function worker(){
 while(idx<list.length){
 const item=list[idx++];
-try{await fetchMeta(item.id)}catch(e){failed++}
+try{await fetchMeta(item.id,false)}catch(e){failed++}
 done++;
 if(btn)btn.textContent='⏳ '+done+'/'+total+(failed?' ('+failed+' falhas)':'');
-await new Promise(r=>setTimeout(r,120));
+await new Promise(r=>setTimeout(r,20));
 }
 }
 const ws=[];for(let i=0;i<CONC;i++)ws.push(worker());
 await Promise.all(ws);
 }finally{
+window.render=origRender;window.__silent=false;window.__noPicker=false;
+if(btn){btn.disabled=false;btn.textContent='🔄 Atualizar todos'}
+render();
+toast(failed?'Atualização concluída ('+failed+' falhas)':'Atualização concluída');
+updatingAll=false;
+}
+}
 window.render=origRender;window.__silent=false;window.__noPicker=false;
 if(btn){btn.disabled=false;btn.textContent='🔄 Atualizar todos'}
 render();
