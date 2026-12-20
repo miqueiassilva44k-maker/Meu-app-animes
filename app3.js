@@ -35,7 +35,7 @@ return '<button type="button" data-i="'+i+'" style="display:flex;gap:10px;width:
 '<div style="font-size:10px;color:#64748b;margin-top:2px">'+esc(meta)+'</div></div></button>';
 }).join('');
 box.querySelectorAll('button[data-i]').forEach(b=>b.onclick=async()=>{
-const c=pkList[+b.dataset.i];const a=animes.find(x=>x.id===pkTarget);
+const c=pkList[+b.dataset.i],a=animes.find(x=>x.id===pkTarget);
 if(!a||!c)return;
 await applyCand(a,c);save();closePk();render();toast('Dados atualizados');
 });
@@ -45,10 +45,10 @@ if(!q)return;
 $('pkGo').textContent='...';
 try{
 let list=[],tr='';
-const res=await Promise.allSettled([sAni(q),sJik(q),sKit(q)]);
+const res=await Promise.allSettled([sAni(q),sJik(q)]);
 res.forEach(r=>{if(r.status==='fulfilled'&&Array.isArray(r.value))list=list.concat(r.value)});
 let uniq=dedupC(list),qs=[q];
-if(!uniq.length){tr=await translatePt(q);if(tr){qs.push(tr);const r2=await Promise.allSettled([sAni(tr),sJik(tr),sKit(tr)]);r2.forEach(r=>{if(r.status==='fulfilled'&&Array.isArray(r.value))list=list.concat(r.value)});uniq=dedupC(list)}}
+if(!uniq.length){tr=await translatePt(q);if(tr){qs.push(tr);const r2=await Promise.allSettled([sAni(tr),sJik(tr)]);r2.forEach(r=>{if(r.status==='fulfilled'&&Array.isArray(r.value))list=list.concat(r.value)});uniq=dedupC(list)}}
 const scored=uniq.map(c=>({c,sc:scoreCand(c,qs)})).sort((a,b)=>b.sc-a.sc).map(x=>x.c);
 $('pkSug').innerHTML=tr?('Tradução sugerida: <b>'+esc(tr)+'</b> <button type="button" id="pkUseTr" class="btn btn-sm btn-o" style="margin-left:6px">Usar</button>'):'';
 if($('pkUseTr'))$('pkUseTr').onclick=()=>{$('pkInput').value=tr;runPk(tr)};
@@ -59,17 +59,14 @@ $('pkGo').textContent='Buscar';
 async function fetchAllMeta(){
 if(updatingAll)return;
 updatingAll=true;
-const btn=$('updateAllBtn');
-const list=animes.slice();
-const total=list.length;
+const btn=$('updateAllBtn'),list=animes.slice(),total=list.length;
 let done=0,failed=0;
 if(btn){btn.disabled=true;btn.textContent='⏳ 0/'+total}
-window.__silent=true;
-window.__noPicker=true;
+window.__silent=true;window.__noPicker=true;
 const origRender=window.render;
 window.render=function(){};
-const CONC=3;
-let idx=0;
+try{
+const CONC=3;let idx=0;
 async function worker(){
 while(idx<list.length){
 const item=list[idx++];
@@ -79,16 +76,15 @@ if(btn)btn.textContent='⏳ '+done+'/'+total+(failed?' ('+failed+' falhas)':'');
 await new Promise(r=>setTimeout(r,120));
 }
 }
-const ws=[];
-for(let i=0;i<CONC;i++)ws.push(worker());
+const ws=[];for(let i=0;i<CONC;i++)ws.push(worker());
 await Promise.all(ws);
-window.render=origRender;
-window.__silent=false;
-window.__noPicker=false;
+}finally{
+window.render=origRender;window.__silent=false;window.__noPicker=false;
 if(btn){btn.disabled=false;btn.textContent='🔄 Atualizar todos'}
 render();
 toast(failed?'Atualização concluída ('+failed+' falhas)':'Atualização concluída');
 updatingAll=false;
+}
 }
 async function expB(){
 const data={app:'lista-de-animes',version:1,exportedAt:new Date().toISOString(),animes};
@@ -104,7 +100,7 @@ try{
 const p=JSON.parse(e.target.result),list=Array.isArray(p)?p:p?.animes;
 if(!Array.isArray(list)){toast('Arquivo inválido');return}
 const valid=list.filter(x=>x&&typeof x.title==='string'&&x.title.trim()).map((x,i)=>({
-id:x.id!=null?x.id:Date.now()+i,num:x.num==null?'':String(x.num).trim(),title:String(x.title).trim(),watched:Boolean(x.watched),note:String(x.note||'').trim(),fav:Boolean(x.fav),alias:x.alias||'',format:x.format||'',episodes:x.episodes||'',seasons:x.seasons||'',duration:x.duration||'',status:x.status||'',season:x.season||'',year:x.year||'',startDate:x.startDate||'',endDate:x.endDate||'',anilistId:x.anilistId||'',malId:x.malId||'',kitsuId:x.kitsuId||''
+id:x.id!=null?x.id:Date.now()+i,num:x.num==null?'':String(x.num).trim(),title:String(x.title).trim(),watched:Boolean(x.watched),note:String(x.note||'').trim(),fav:Boolean(x.fav),alias:x.alias||'',format:x.format||'',episodes:x.episodes||'',seasons:x.seasons||'',duration:x.duration||'',status:x.status||'',season:x.season||'',year:x.year||'',startDate:x.startDate||'',endDate:x.endDate||'',anilistId:x.anilistId||'',malId:x.malId||''
 }));
 if(!valid.length){toast('Nenhum anime válido');return}
 confirmM('Restaurar backup','Substituir por '+valid.length+' animes?',()=>{animes=valid;save();render();toast(valid.length+' animes restaurados')});
