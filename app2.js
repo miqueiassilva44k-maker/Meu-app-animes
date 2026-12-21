@@ -73,7 +73,6 @@ if(!okRelT(e.relationType)||!e.node)return;
 if(!okFmt(e.node,root.format||''))return;
 const isNew=merge(e.node);
 if(e.node.relations&&e.node.relations.edges)walk(e.node);
-else if(isNew){/*will fetch below*/}
 });
 }
 };
@@ -115,7 +114,9 @@ if(!A.minStart&&B.minStart)return 1;
 if(A.season!==B.season)return A.season-B.season;
 return A.base.localeCompare(B.base);
 });
-let totalEps=0,earliest=null,latestEnd=null,anyRel=false,anyUp=false,anyHi=false,latestStart=null,latestNode=null;
+const now=new Date();
+const todayNum=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
+let totalEps=0,earliest=null,latestEnd=null,anyRel=false,anyUp=false,anyHi=false,activeSplit=false,latestStart=null,latestNode=null;
 const splitParts=[];
 gArr.forEach((grp,idx)=>{
 const arr=grp.arr;
@@ -126,21 +127,28 @@ const da=dNum(A.n.startDate),db=dNum(B.n.startDate);
 if(da&&db&&da!==db)return da-db;
 return (B.n.episodes||0)-(A.n.episodes||0);
 });
-if(arr.length>1){
-const eps=arr.map(it=>{const e=parseInt(it.n.episodes,10);return(e>0?String(e):'?')});
-splitParts.push({season:idx+1,count:arr.length,eps});
-}
+let grpRel=false,grpUp=false,grpOut=false;
 arr.forEach(it=>{
 const n=it.n,x=parseInt(n.episodes,10);if(!isNaN(x)&&x>0)totalEps+=x;
 const sd=n.startDate,ed=n.endDate,sdn=dNum(sd),edn=dNum(ed);
 if(sdn>0&&(!earliest||sdn<dNum(earliest)))earliest=sd;
 if(edn>0&&(!latestEnd||edn>dNum(latestEnd)))latestEnd=ed;
 if(sdn>0&&(!latestStart||sdn>dNum(latestStart))){latestStart=sd;latestNode=n}
-if(n.status==='RELEASING')anyRel=true;else if(n.status==='NOT_YET_RELEASED')anyUp=true;else if(n.status==='HIATUS')anyHi=true;
+let st=n.status||'';
+if(st==='NOT_YET_RELEASED'&&sdn>0&&sdn<=todayNum&&(!edn||edn>=todayNum)){st='RELEASING'}
+if(st==='RELEASING'){anyRel=true;grpRel=true}
+else if(st==='NOT_YET_RELEASED'){anyUp=true;grpUp=true}
+else if(st==='HIATUS'){anyHi=true;grpRel=true}
+if(st==='FINISHED'||st==='RELEASING'||st==='HIATUS')grpOut=true;
 });
+if(arr.length>1){
+const eps=arr.map(it=>{const e=parseInt(it.n.episodes,10);return(e>0?String(e):'?')});
+splitParts.push({season:idx+1,count:arr.length,eps});
+if((grpRel||grpOut)&&grpUp)activeSplit=true;
+}
 });
 if(totalEps<=0)totalEps=parseInt(root.episodes,10)||0;
-const status=anyRel?'RELEASING':anyUp?'NOT_YET_RELEASED':anyHi?'HIATUS':'FINISHED';
+const status=(anyRel||activeSplit)?'RELEASING':anyUp?'NOT_YET_RELEASED':anyHi?'HIATUS':'FINISHED';
 const sd=earliest||root.startDate||(root.seasonYear?{year:root.seasonYear}:null);
 splitParts.sort((a,b)=>a.season-b.season);
 const partsStr=splitParts.map(sp=>sp.season+'ª: '+sp.count+' partes ('+sp.eps.join('+')+' eps)').join('; ');
