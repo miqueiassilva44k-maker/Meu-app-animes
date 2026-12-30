@@ -12,14 +12,29 @@ var MINIT=[
 ];
 if(!document.getElementById('mpubStyle')){
 var st=document.createElement('style');st.id='mpubStyle';
-st.textContent='.mpub{padding:2px 6px;border-radius:5px;font-size:9px;font-weight:700}.mpub.RELEASING{background:rgba(14,165,233,.22);color:#7dd3fc}.mpub.FINISHED{background:rgba(16,185,129,.2);color:#6ee7b7}.mpub.HIATUS{background:rgba(245,158,11,.22);color:#fcd34d}.mpub.NOT_YET_RELEASED{background:rgba(168,85,247,.22);color:#d8b4fe}.mpub.CANCELLED{background:rgba(225,29,72,.22);color:#fda4af}.msub{font-size:10px;color:#94a3b8;line-height:1.2;margin-top:-2px}';
+st.textContent='.mpub{padding:2px 6px;border-radius:5px;font-size:9px;font-weight:700}.mpub.RELEASING{background:rgba(14,165,233,.22);color:#7dd3fc}.mpub.FINISHED{background:rgba(16,185,129,.2);color:#6ee7b7}.mpub.HIATUS{background:rgba(245,158,11,.22);color:#fcd34d}.mpub.NOT_YET_RELEASED{background:rgba(168,85,247,.22);color:#d8b4fe}.mpub.CANCELLED{background:rgba(225,29,72,.22);color:#fda4af}.msub{font-size:10px;color:#94a3b8;line-height:1.2;margin-top:-2px}.mcover .mflag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 10px)}.mrow .mcover{position:relative;width:44px;height:62px;overflow:hidden;border-radius:8px;flex-shrink:0}.mrow .mcover img{width:100%;height:100%;object-fit:cover;display:block}.mrow .mcover .mflag{top:2px;left:2px;padding:1px 3px;font-size:8px;line-height:1;border-radius:4px}.mrow .mcover .mfallback{position:absolute;inset:0;padding:2px;font-size:7px;line-height:1.1;overflow:hidden;word-break:break-word;text-align:center;align-items:center;justify-content:center}';
 document.head.appendChild(st);
 }
 var mangas=(function(){
 try{var s=localStorage.getItem(MKEY),a=s&&JSON.parse(s);if(Array.isArray(a)&&a.length)return a}catch(e){}
 return MINIT.map(function(x){return Object.assign({},x)});
 })();
-var mFilter='all',mOriginFilter='ALL',mQuery='',mView='grid',mEditId=null;
+var mFilter='all',mOriginFilter='ALL',mQuery='',mEditId=null;
+function loadMangaView(){
+try{var v=localStorage.getItem('mangas_view_v1');if(v==='grid'||v==='list')return v}catch(e){}
+return 'grid';
+}
+function saveMangaView(v){
+try{localStorage.setItem('mangas_view_v1',v)}catch(e){}
+}
+function loadActiveTab(){
+try{var t=localStorage.getItem('mangas_tab_v1');if(t==='animes'||t==='mangas')return t}catch(e){}
+return 'animes';
+}
+function saveActiveTab(t){
+try{localStorage.setItem('mangas_tab_v1',t)}catch(e){}
+}
+var mView=loadMangaView();
 var mOriginLbl={KR:'🇰🇷 Manhwa',CN:'🇨🇳 Manhua',JP:'🇯🇵 Mangá'};
 var mStatusLbl={LENDO:'Lendo',LIDO:'Lido',QUERO:'Quero ler',PAUSADO:'Pausado'};
 var mPubLbl={RELEASING:'Em lançamento',FINISHED:'Finalizado',HIATUS:'Em hiato',NOT_YET_RELEASED:'Em breve',CANCELLED:'Cancelado'};
@@ -32,16 +47,25 @@ return m.status==='LIDO'?100:0;
 }
 function mCoverHtml(m){
 var flag=m.origin||'JP';
+var isList=(typeof mView!=='undefined'&&mView==='list');
+var flagTxt=isList?({KR:'🇰🇷',CN:'🇨🇳',JP:'🇯🇵'}[flag]||flag):(mOriginLbl[flag]||flag);
 var img=m.cover?'<img src="'+esc(m.cover)+'" loading="lazy" onerror="this.onerror=null;this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"/>':'';
-var fb='<div class="mfallback" style="'+(m.cover?'display:none':'display:flex')+'">'+esc((m.title||'?').slice(0,18))+'</div>';
-return img+fb+'<span class="mflag '+flag+'">'+esc(mOriginLbl[flag]||flag)+'</span>';
+var fbTitle=(m.title||'?').slice(0,isList?12:18);
+var fb='<div class="mfallback" style="'+(m.cover?'display:none':'display:flex')+'">'+esc(fbTitle)+'</div>';
+return img+fb+'<span class="mflag '+flag+'">'+esc(flagTxt)+'</span>';
 }
 function pubBadge(m){
 if(!m.pubStatus)return '';
 var lbl=mPubLbl[m.pubStatus];
 return lbl?'<span class="mpub '+m.pubStatus+'">'+esc(lbl)+'</span>':'';
 }
+function updateMangaViewBtns(){
+var g=$('mViewGrid'),l=$('mViewList');
+if(g)g.className='btn btn-sm '+(mView==='grid'?'btn-b':'btn-o');
+if(l)l.className='btn btn-sm '+(mView==='list'?'btn-b':'btn-o');
+}
 function renderManga(){
+updateMangaViewBtns();
 var total=mangas.length;
 var reading=mangas.filter(function(m){return m.status==='LENDO'}).length;
 var done=mangas.filter(function(m){return m.status==='LIDO'||mPct(m)>=100}).length;
@@ -147,6 +171,7 @@ $('mangaTab').classList.toggle('hidden',isAnime);
 $('tabAnimes').classList.toggle('on',isAnime);
 $('tabMangas').classList.toggle('on',!isAnime);
 $('toggleFormBtn').textContent=isAnime?'+ Novo Anime':'+ Novo Mangá / Manhwa';
+saveActiveTab(tab);
 if(isAnime){if(typeof render==='function')render()}else renderManga();
 }
 window.switchTab=switchTab;
@@ -198,8 +223,8 @@ renderManga();
 });
 $('mOriginFilter').onchange=function(e){mOriginFilter=e.target.value;renderManga()};
 $('mSearchInput').oninput=function(e){mQuery=e.target.value;renderManga()};
-$('mViewGrid').onclick=function(){mView='grid';$('mViewGrid').className='btn btn-sm btn-b';$('mViewList').className='btn btn-sm btn-o';renderManga()};
-$('mViewList').onclick=function(){mView='list';$('mViewGrid').className='btn btn-sm btn-o';$('mViewList').className='btn btn-sm btn-b';renderManga()};
+$('mViewGrid').onclick=function(){mView='grid';saveMangaView('grid');renderManga()};
+$('mViewList').onclick=function(){mView='list';saveMangaView('list');renderManga()};
 $('mangaListContainer').onclick=function(e){
 var el=e.target.closest('[data-maction]');if(!el)return;
 var id=+el.dataset.id,act=el.dataset.maction;
@@ -223,3 +248,5 @@ saveMangas();renderManga();toast('Obra excluída');
 }else if(act==='mfetch'&&typeof fetchMangaMeta==='function')fetchMangaMeta(id,true);
 };
 renderManga();
+if(loadActiveTab()==='mangas')switchTab('mangas');
+else updateMangaViewBtns();
