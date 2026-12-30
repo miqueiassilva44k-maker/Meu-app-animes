@@ -91,7 +91,7 @@ return map;
 }
 function calcFranchise(root,map){
 const mf=root.format||'';
-if(mf==='MOVIE'){const sd=root.startDate,ed=root.endDate;return{seasons:'0',seasonParts:'',eps:String(root.episodes||''),startDate:sd,endDate:ed,status:root.status||'FINISHED',year:root.seasonYear||(sd&&sd.year)||'',season:root.season||'',duration:root.duration||''}}
+if(mf==='MOVIE'){const sd=root.startDate,ed=root.endDate;return{seasons:'0',seasonParts:'',upcoming:'',eps:String(root.episodes||''),startDate:sd,endDate:ed,status:root.status||'FINISHED',year:root.seasonYear||(sd&&sd.year)||'',season:root.season||'',duration:root.duration||''}}
 const items=[];
 map.forEach(n=>{if(!n||n.type!=='ANIME'||!okFmt(n,mf))return;const p=parseInfo(n);if(p.isRecap&&n.id!==root.id)return;items.push({n,p})});
 if(!items.length)items.push({n:root,p:parseInfo(root)});
@@ -116,8 +116,9 @@ return A.base.localeCompare(B.base);
 });
 const now=new Date();
 const todayNum=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
-let totalEps=0,earliest=null,latestEnd=null,anyRel=false,anyUp=false,anyHi=false,activeSplit=false,latestStart=null,latestNode=null;
-const splitParts=[];
+const dateStr=sd=>{if(!sd)return'';const y=sd.year,m=sd.month,d=sd.day;if(!y)return'';if(m&&d)return pad(d)+'/'+pad(m)+'/'+y;if(m)return pad(m)+'/'+y;return String(y)};
+let totalEps=0,earliest=null,latestEnd=null,anyRel=false,anyUp=false,anyHi=false,launchedGroups=0,latestStart=null,latestNode=null;
+const splitParts=[],upcoming=[];
 gArr.forEach((grp,idx)=>{
 const arr=grp.arr;
 arr.sort((A,B)=>{
@@ -127,38 +128,50 @@ const da=dNum(A.n.startDate),db=dNum(B.n.startDate);
 if(da&&db&&da!==db)return da-db;
 return (B.n.episodes||0)-(A.n.episodes||0);
 });
-let grpRel=false,grpUp=false,grpOut=false;
+let grpLaunched=false;
 arr.forEach(it=>{
-const n=it.n,x=parseInt(n.episodes,10);if(!isNaN(x)&&x>0)totalEps+=x;
-const sd=n.startDate,ed=n.endDate,sdn=dNum(sd),edn=dNum(ed);
-if(sdn>0&&(!earliest||sdn<dNum(earliest)))earliest=sd;
-if(edn>0&&(!latestEnd||edn>dNum(latestEnd)))latestEnd=ed;
-if(sdn>0&&(!latestStart||sdn>dNum(latestStart))){latestStart=sd;latestNode=n}
+const n=it.n,x=parseInt(n.episodes,10);
 let st=n.status||'';
+const sdn=dNum(n.startDate),edn=dNum(n.endDate);
 if(st==='NOT_YET_RELEASED'&&sdn>0&&sdn<=todayNum&&(!edn||edn>=todayNum)){st='RELEASING'}
-if(st==='RELEASING'){anyRel=true;grpRel=true}
-else if(st==='NOT_YET_RELEASED'){anyUp=true;grpUp=true}
-else if(st==='HIATUS'){anyHi=true;grpRel=true}
-if(st==='FINISHED'||st==='RELEASING'||st==='HIATUS')grpOut=true;
+if(st==='FINISHED'||st==='RELEASING'||st==='HIATUS'){
+grpLaunched=true;
+if(!isNaN(x)&&x>0)totalEps+=x;
+if(sdn>0&&(!earliest||sdn<dNum(earliest)))earliest=n.startDate;
+if(edn>0&&(!latestEnd||edn>dNum(latestEnd)))latestEnd=n.endDate;
+if(sdn>0&&(!latestStart||sdn>dNum(latestStart))){latestStart=sdn;latestNode=n}
+if(st==='RELEASING')anyRel=true;
+else if(st==='HIATUS')anyHi=true;
+}else if(st==='NOT_YET_RELEASED'){
+anyUp=true;
+const ds=dateStr(n.startDate)||(n.seasonYear?String(n.seasonYear):'');
+const partLbl=it.p.part?(' Parte '+it.p.part):'';
+const seasonLbl=(idx+1)+'ª temp.'+partLbl;
+upcoming.push({txt:seasonLbl+(ds?(' em '+ds):' (data a definir)'),sdn:sdn||((n.seasonYear||9999)*10000)});
+}
 });
+if(grpLaunched)launchedGroups++;
 if(arr.length>1){
 const eps=arr.map(it=>{const e=parseInt(it.n.episodes,10);return(e>0?String(e):'?')});
 splitParts.push({season:idx+1,count:arr.length,eps});
-if((grpRel||grpOut)&&grpUp)activeSplit=true;
 }
 });
-if(totalEps<=0)totalEps=parseInt(root.episodes,10)||0;
-const status=(anyRel||activeSplit)?'RELEASING':anyUp?'NOT_YET_RELEASED':anyHi?'HIATUS':'FINISHED';
+const seenUp={},upTxt=[];
+upcoming.sort((A,B)=>A.sdn-B.sdn);
+upcoming.forEach(u=>{if(!seenUp[u.txt]){seenUp[u.txt]=1;upTxt.push(u.txt)}});
+if(launchedGroups===0&&totalEps<=0){totalEps=parseInt(root.episodes,10)||0}
+const status=anyRel?'RELEASING':anyUp?'NOT_YET_RELEASED':anyHi?'HIATUS':'FINISHED';
 const sd=earliest||root.startDate||(root.seasonYear?{year:root.seasonYear}:null);
 splitParts.sort((a,b)=>a.season-b.season);
 const partsStr=splitParts.map(sp=>sp.season+'ª: '+sp.count+' partes ('+sp.eps.join('+')+' eps)').join('; ');
-return{seasons:String(gArr.length||1),seasonParts:partsStr,eps:String(totalEps>0?totalEps:(root.episodes||'')),startDate:sd,endDate:(status==='FINISHED'?latestEnd:null),status,year:(sd&&sd.year)?String(sd.year):(root.seasonYear?String(root.seasonYear):''),season:latestNode?.season||root.season||'',duration:latestNode?.duration||root.duration||''};
+return{seasons:String(launchedGroups||0),seasonParts:partsStr,upcoming:upTxt.join('; '),eps:String(totalEps>0?totalEps:(launchedGroups?(root.episodes||''):'')),startDate:sd,endDate:(status==='FINISHED'?latestEnd:null),status,year:(sd&&sd.year)?String(sd.year):(root.seasonYear?String(root.seasonYear):''),season:latestNode?.season||root.season||'',duration:latestNode?.duration||root.duration||''};
 }
 function applyStats(a,root,cs){
 a.format=root.format||a.format||'';
 a.episodes=cs.eps||a.episodes||'';
 a.seasons=cs.seasons||'';
 a.seasonParts=cs.seasonParts||'';
+a.upcoming=cs.upcoming||'';
 a.duration=cs.duration||a.duration||'';
 a.status=cs.status||a.status||'';
 a.season=cs.season||a.season||'';
@@ -176,7 +189,7 @@ try{const f=await getAniById(c.anilistId);if(f){const map=await expandTree(f);co
 }else if(c.malId){
 a.malId=c.malId;let s='1',st=mapS(c.status)||a.status||'FINISHED',sd=c.startDate,ed=c.endDate,ep=c.episodes||a.episodes||'';
 try{const r=await fetch('https://api.jikan.moe/v4/anime/'+c.malId+'/relations');if(r.ok){const rj=await r.json(),ids=new Set([c.malId]);(rj?.data||[]).forEach(x=>{if(['Sequel','Prequel','Parent'].includes(x.relation))(x.entry||[]).forEach(e=>{if(e.type==='TV'||e.type==='TV Short'||(a.format==='ONA'&&e.type==='ONA'))ids.add(e.mal_id)})});const arr=[...ids];s=String(arr.length);const dets=await Promise.all(arr.slice(0,4).map(id=>fetch('https://api.jikan.moe/v4/anime/'+id).then(x=>x.ok?x.json():null).then(x=>x?.data||null).catch(()=>null)));let totEp=0,eS=null,lE=null,rel=false,up=false,hi=false;dets.forEach(d=>{if(!d)return;const x=parseInt(d.episodes,10);if(!isNaN(x)&&x>0)totEp+=x;const af=d.aired?.from,at=d.aired?.to;if(af&&(!eS||new Date(af)<new Date(eS)))eS=af;if(at&&(!lE||new Date(at)>new Date(lE)))lE=at;const stt=mapS(d.status);if(stt==='RELEASING')rel=true;else if(stt==='NOT_YET_RELEASED')up=true;else if(stt==='HIATUS')hi=true});if(totEp)ep=String(totEp);sd=eS||sd;st=rel?'RELEASING':up?'NOT_YET_RELEASED':hi?'HIATUS':st;ed=(st==='FINISHED'&&lE)?lE:ed}}catch(e){}
-a.seasons=a.format==='MOVIE'?'':s;a.seasonParts='';a.episodes=ep;a.status=st;a.startDate=fmtD(sd)||a.startDate||'';a.endDate=(st==='FINISHED')?(fmtD(ed)||a.endDate||''):'';
+a.seasons=a.format==='MOVIE'?'':s;a.seasonParts='';a.upcoming='';a.episodes=ep;a.status=st;a.startDate=fmtD(sd)||a.startDate||'';a.endDate=(st==='FINISHED')?(fmtD(ed)||a.endDate||''):'';
 }
 if(c.mainTitle&&norm(c.mainTitle)!==norm(a.title))a.alias=c.mainTitle;
 save();
