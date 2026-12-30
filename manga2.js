@@ -17,22 +17,22 @@ return'JP';
 }
 function mNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 async function mFetch(url,opts,ms){
-var c=new AbortController(),to=setTimeout(function(){c.abort()},ms||5000);
+var c=new AbortController(),to=setTimeout(function(){c.abort()},ms||7000);
 try{var o=Object.assign({signal:c.signal},opts||{});return await fetch(url,o)}finally{clearTimeout(to)}
 }
 function mMapPub(s){
 s=String(s||'').toUpperCase();
 if(s==='FINISHED'||s==='COMPLETED')return'FINISHED';
-if(s==='RELEASING'||s==='ONGOING'||s==='CURRENTLY AIRING')return'RELEASING';
+if(s==='RELEASING'||s==='ONGOING'||s==='CURRENTLY AIRING'||s==='CURRENT')return'RELEASING';
 if(s==='HIATUS')return'HIATUS';
-if(s==='NOT_YET_RELEASED'||s==='UPCOMING')return'NOT_YET_RELEASED';
+if(s==='NOT_YET_RELEASED'||s==='UPCOMING'||s==='UNRELEASED')return'NOT_YET_RELEASED';
 if(s==='CANCELLED')return'CANCELLED';
 return'';
 }
 async function mSearchAni(q){
 try{
 var gql='query($s:String){Page(perPage:6){media(search:$s,type:MANGA){id chapters volumes status countryOfOrigin coverImage{large medium} genres title{romaji english native userPreferred} synonyms startDate{year}}}}';
-var r=await mFetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:gql,variables:{s:q}})},5000);
+var r=await mFetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:gql,variables:{s:q}})},7000);
 if(!r.ok)return[];
 var j=await r.json();
 return ((j&&j.data&&j.data.Page&&j.data.Page.media)||[]).map(function(m){
@@ -51,7 +51,7 @@ titles:[m.title&&m.title.romaji,m.title&&m.title.english,m.title&&m.title.native
 }
 async function mSearchJik(q){
 try{
-var r=await mFetch('https://api.jikan.moe/v4/manga?q='+encodeURIComponent(q)+'&limit=6&sfw=true',{},5000);
+var r=await mFetch('https://api.jikan.moe/v4/manga?q='+encodeURIComponent(q)+'&limit=6&sfw=true',{},7000);
 if(!r.ok)return[];
 var j=await r.json();
 return (j.data||[]).map(function(x){
@@ -71,7 +71,7 @@ titles:[x.title,x.title_english,x.title_japanese].concat((x.titles||[]).map(func
 }
 async function mSearchDex(q){
 try{
-var r=await mFetch('https://api.mangadex.org/manga?title='+encodeURIComponent(q)+'&limit=5&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive',{},5000);
+var r=await mFetch('https://api.mangadex.org/manga?title='+encodeURIComponent(q)+'&limit=5&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica',{},7000);
 if(!r.ok)return[];
 var j=await r.json();
 return (j.data||[]).map(function(x){
@@ -87,9 +87,13 @@ var orig=lang==='ko'?'KR':(lang==='zh'||lang==='zh-hk')?'CN':'JP';
 var st=String(a.status||'').toLowerCase();
 var pub=st==='ongoing'?'RELEASING':st==='completed'?'FINISHED':st==='hiatus'?'HIATUS':st==='cancelled'?'CANCELLED':'';
 var lc=a.lastChapter?String(a.lastChapter).trim():'';
-var num=lc.replace(/[^0-9.]/g,'');
+var num=0;
+if(lc){
+var parsed=parseFloat(lc.replace(',','.'));
+if(!isNaN(parsed))num=Math.floor(parsed);
+}
 return{
-src:'dex',cover:cover,origin:orig,total:num||'',pubStatus:pub,
+src:'dex',dexId:x.id,cover:cover,origin:orig,total:num>0?String(num):'',pubStatus:pub,
 year:a.year?String(a.year):'',
 genres:(a.tags||[]).map(function(t){return(t.attributes&&t.attributes.name&&t.attributes.name.en)||''}).filter(Boolean).slice(0,5),
 titles:titles
@@ -97,25 +101,50 @@ titles:titles
 });
 }catch(e){return[]}
 }
-async function mSearchAll(q){
-var r=await Promise.all([mSearchAni(q),mSearchJik(q),mSearchDex(q)]);
-return r[0].concat(r[1]).concat(r[2]);
+async function mSearchKitsu(q){
+try{
+var r=await mFetch('https://kitsu.io/api/edge/manga?filter[text]='+encodeURIComponent(q)+'&page[limit]=5',{headers:{'Accept':'application/vnd.api+json'}},7000);
+if(!r.ok)return[];
+var j=await r.json();
+return (j.data||[]).map(function(x){
+var a=x.attributes||{},t=a.titles||{};
+var sub=String(a.subtype||'').toLowerCase();
+var orig=sub.indexOf('manhwa')!==-1?'KR':sub.indexOf('manhua')!==-1?'CN':'JP';
+var st=String(a.status||'').toLowerCase();
+var pub=st==='finished'?'FINISHED':(st==='current'||st==='ongoing')?'RELEASING':st==='hiatus'?'HIATUS':(st==='unreleased'||st==='upcoming')?'NOT_YET_RELEASED':'';
+var cc=a.chapterCount?parseInt(a.chapterCount,10)||0:0;
+return{
+src:'kitsu',
+cover:(a.posterImage&&(a.posterImage.large||a.posterImage.medium))||'',
+origin:orig,
+total:cc>0?String(cc):'',
+pubStatus:pub,
+year:a.startDate?String(a.startDate).slice(0,4):'',
+genres:[],
+isNovel:sub==='novel',
+titles:[a.canonicalTitle,t.en,t.en_jp,t.ja_jp].concat(a.abbreviatedTitles||[]).filter(Boolean)
+};
+});
+}catch(e){return[]}
 }
-function mPick(arr,q){
-var qn=mNorm(q),best=null,bs=0;
-(arr||[]).forEach(function(c){
-var sc=0;
-(c.titles||[]).map(mNorm).forEach(function(t){
-if(!t)return;
-if(t===qn)sc=Math.max(sc,120);
-else if(t.indexOf(qn)!==-1||qn.indexOf(t)!==-1)sc=Math.max(sc,85);
-else sc=Math.max(sc,Math.round(sim(qn,t)*55));
+async function mDexLatest(id){
+try{
+var r=await mFetch('https://api.mangadex.org/manga/'+id+'/feed?limit=30&order[chapter]=desc&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica',{},7000);
+if(!r.ok)return 0;
+var j=await r.json();
+var max=0;
+(j.data||[]).forEach(function(ch){
+var a=ch.attributes||{};
+if(!a.chapter)return;
+var num=parseFloat(String(a.chapter).replace(',','.'));
+if(!isNaN(num)&&num>max)max=Math.floor(num);
 });
-if(c.src==='ani')sc+=3;
-if(c.src==='dex'&&c.total)sc+=2;
-if(sc>bs){bs=sc;best=c}
-});
-return bs>=50?best:null;
+return max;
+}catch(e){return 0}
+}
+async function mSearchAll(q){
+var r=await Promise.all([mSearchAni(q),mSearchJik(q),mSearchDex(q),mSearchKitsu(q)]);
+return r[0].concat(r[1]).concat(r[2]).concat(r[3]);
 }
 async function mTranslate(q){
 try{
@@ -125,7 +154,7 @@ if(tr)return tr;
 }
 }catch(e){}
 try{
-var r=await mFetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q='+encodeURIComponent(q),{},4000);
+var r=await mFetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q='+encodeURIComponent(q),{},5000);
 if(r.ok){
 var j=await r.json();
 return (j&&j[0]||[]).map(function(x){return x&&x[0]||''}).join('').trim();
@@ -133,14 +162,43 @@ return (j&&j[0]||[]).map(function(x){return x&&x[0]||''}).join('').trim();
 }catch(e){}
 return'';
 }
-function mApply(m,c){
+function mAnalyze(arr,q){
+var qn=mNorm(q),best=null,bs=0,maxTotal=0,dexId=null,dexScore=0;
+(arr||[]).forEach(function(c){
+var sc=0;
+(c.titles||[]).map(mNorm).forEach(function(t){
+if(!t)return;
+if(t===qn)sc=Math.max(sc,120);
+else if(t.indexOf(qn)!==-1||qn.indexOf(t)!==-1)sc=Math.max(sc,85);
+else sc=Math.max(sc,Math.round(sim(qn,t)*55));
+});
+if(c.src==='ani')sc+=3;
+if(c.src==='dex')sc+=2;
+if(c.src==='kitsu')sc+=2;
+if(c.isNovel)sc-=20;
+var num=0;
+if(c.total){num=parseInt(String(c.total).replace(/[^0-9]/g,''),10)||0}
+if(sc>=45){
+if(num>maxTotal)maxTotal=num;
+if(c.src==='dex'&&c.dexId&&sc>dexScore){dexScore=sc;dexId=c.dexId}
+}
+if(sc>bs){bs=sc;best=c}
+});
+return{best:bs>=50?best:null,maxTotal:maxTotal,dexId:dexId};
+}
+function mApply(m,c,maxTotal){
 if(!m||!c)return;
 if(c.cover)m.cover=c.cover;
 if(c.origin)m.origin=c.origin;
 if(c.pubStatus)m.pubStatus=c.pubStatus;
-if(c.total&&parseInt(c.total,10)>0)m.total=String(c.total);
 if(c.year)m.year=c.year;
 if(c.genres&&c.genres.length&&!m.note)m.note=c.genres.slice(0,3).join(' · ');
+var r=parseInt(m.read,10)||0;
+if(maxTotal&&maxTotal>0){
+m.total=String(Math.max(maxTotal,r));
+}else if(c.total&&parseInt(c.total,10)>0){
+m.total=String(Math.max(parseInt(c.total,10),r));
+}
 saveMangas();
 }
 function openMangaPicker(id,q){
@@ -188,11 +246,12 @@ box.querySelectorAll('button[data-mi]').forEach(function(btn){
 btn.onclick=function(){
 var m=mangas.find(function(x){return x.id===id});
 var chosen=arr[+btn.dataset.mi];
-mApply(m,chosen);
-if(chosen.titles&&chosen.titles[0]&&mNorm(chosen.titles[0])!==mNorm(m.title))m.alias=chosen.titles[0];
+var mt=parseInt(String(chosen.total||'').replace(/[^0-9]/g,''),10)||0;
+mApply(m,chosen,mt);
+if(chosen.titles&&chosen.titles[0]&&mNorm(chosen.titles[0])!==mNorm(m.title)&&!m.alias)m.alias=chosen.titles[0];
 saveMangas();
 document.getElementById('mpkModal').classList.add('hidden');
-renderManga();toast('Dados atualizados');
+renderManga();toast(mt>0?('Dados atualizados ('+mt+' caps)'):'Dados atualizados');
 };
 });
 };
@@ -202,28 +261,35 @@ m._loading=true;
 var btn=document.querySelector('[data-maction="mfetch"][data-id="'+id+'"]');
 if(btn)btn.textContent='⏳';
 try{
-var clean=(m.alias||m.title||'').replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
+var clean=(m.title||'').replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
 var cands=[];
 function add(q){if(q&&q.trim()){var k=mNorm(q);if(!cands.some(function(c){return mNorm(c)===k}))cands.push(q.trim())}}
-add(m.alias);
-add(MALIAS[mNorm(clean)]);
-add(MALIAS[mNorm(m.title)]);
 add(clean);
+add(MALIAS[mNorm(clean)]);
+add(m.alias);
+add(MALIAS[mNorm(m.alias)]);
 var tr=await mTranslate(clean);
 if(tr&&mNorm(tr)!==mNorm(clean)){add(tr);add(MALIAS[mNorm(tr)])}
-var best=null,usedQ=clean;
-for(var i=0;i<cands.length&&!best;i++){
-usedQ=cands[i];
-var arr=await mSearchAll(usedQ);
-best=mPick(arr,usedQ);
-if(!best&&arr.length===1&&cands.length>1)best=arr[0];
+var bestM=null,maxTotal=0,tried={};
+for(var i=0;i<cands.length;i++){
+var q=cands[i];
+var arr=await mSearchAll(q);
+var res=mAnalyze(arr,q);
+if(res.best&&!bestM)bestM=res.best;
+if(res.maxTotal>maxTotal)maxTotal=res.maxTotal;
+if(maxTotal===0&&res.dexId&&!tried[res.dexId]){
+tried[res.dexId]=1;
+var dn=await mDexLatest(res.dexId);
+if(dn>maxTotal)maxTotal=dn;
 }
-if(best){
-mApply(m,best);
-if(best.titles&&best.titles[0]&&mNorm(best.titles[0])!==mNorm(m.title))m.alias=best.titles[0];
-if(!window.__silent)toast('Dados atualizados');
+if(bestM&&maxTotal>0)break;
+}
+if(bestM){
+mApply(m,bestM,maxTotal);
+if(bestM.titles&&bestM.titles[0]&&mNorm(bestM.titles[0])!==mNorm(m.title)&&!m.alias)m.alias=bestM.titles[0];
+if(!window.__silent)toast(maxTotal>0?('Dados atualizados ('+maxTotal+' caps)'):'Dados atualizados');
 }else if(manual){
-openMangaPicker(id,MALIAS[mNorm(clean)]||tr||clean);
+openMangaPicker(id,cands[0]||clean);
 }else if(!window.__silent){
 toast('Não encontrado: '+m.title);
 }
@@ -247,7 +313,7 @@ for(var i=0;i<list.length;i++){
 try{await fetchMangaMeta(list[i].id,false)}catch(e){failed++}
 done++;
 if(btn)btn.textContent='⏳ '+done+'/'+total+(failed?' ('+failed+' falhas)':'');
-await new Promise(function(r){setTimeout(r,100)});
+await new Promise(function(r){setTimeout(r,180)});
 }
 }finally{
 window.__silent=false;
