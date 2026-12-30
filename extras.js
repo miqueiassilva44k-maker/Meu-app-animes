@@ -1,10 +1,11 @@
 (function(){
-if(document.getElementById('xStyle'))return;
+if(!document.getElementById('xStyle')){
 var st=document.createElement('style');st.id='xStyle';
 st.textContent='.xb{padding:2px 6px;border-radius:6px;font-size:10px;font-weight:600;display:inline-flex;align-items:center;gap:2px}.xb.fy{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}.xb.ex{background:rgba(168,85,247,.2);color:#d8b4fe;border:1px solid rgba(168,85,247,.35)}';
 document.head.appendChild(st);
-
+}
 function curY(){return String(new Date().getFullYear())}
+function escX(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function cleanT(t){return String(t||'').replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim()}
 function nX(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
 async function xFetch(url,opts,ms){
@@ -13,7 +14,6 @@ try{return await fetch(url,Object.assign({signal:c.signal},opts||{}))}
 catch(e){return null}
 finally{clearTimeout(to)}
 }
-
 function ensure(){
 if(typeof animes!=='undefined'&&Array.isArray(animes))animes.forEach(function(a){if(a.finishYear==null)a.finishYear='';if(a.extras==null)a.extras=''});
 if(typeof mangas!=='undefined'&&Array.isArray(mangas))mangas.forEach(function(m){if(m.finishYear==null)m.finishYear='';if(m.extras==null)m.extras=''});
@@ -44,62 +44,74 @@ fm.appendChild(i2);
 }
 injectForms();
 
-// Captura valores antes do submit resetar o formulário
-var af=document.getElementById('addAnimeForm');
-if(af){
-af.addEventListener('submit',function(){
+var af2=document.getElementById('addAnimeForm');
+if(af2&&!af2.dataset.xWired){
+af2.dataset.xWired='1';
+af2.addEventListener('submit',function(){
 var i=document.getElementById('animeFinishYear');
-window.__tmpAFY=i?i.value.replace(/[^0-9]/g,'').slice(0,4):'';
+window.__xAFY=i?i.value.replace(/[^0-9]/g,'').slice(0,4):'';
 },true);
-af.addEventListener('submit',function(){
-var val=window.__tmpAFY||'';
+af2.addEventListener('submit',function(){
+var val=window.__xAFY||'';
 setTimeout(function(){
 if(typeof animes!=='undefined'&&animes.length){
 var a=animes[animes.length-1];
 if(val)a.finishYear=val;
 if(a.watched&&!a.finishYear)a.finishYear=curY();
 if(typeof save==='function')save();
-if(window.render)render();
+if(typeof render==='function')render();
+decAnimes();
 }
-},0);
+},40);
 });
 }
-var mf=document.getElementById('mangaForm');
-if(mf){
-mf.addEventListener('submit',function(){
+
+var mf2=document.getElementById('mangaForm');
+if(mf2&&!mf2.dataset.xWired){
+mf2.dataset.xWired='1';
+mf2.addEventListener('submit',function(){
 var i=document.getElementById('mFinishYear');
-window.__tmpMFY=i?i.value.replace(/[^0-9]/g,'').slice(0,4):'';
+window.__xMFY=i?i.value.replace(/[^0-9]/g,'').slice(0,4):'';
+window.__xMEditId=(typeof mEditId!=='undefined'&&mEditId)?mEditId:null;
+window.__xMStatus=(document.getElementById('mStatus')||{}).value||'';
 },true);
-mf.addEventListener('submit',function(){
-var val=window.__tmpMFY||'';
+mf2.addEventListener('submit',function(){
+var val=window.__xMFY||'',eid=window.__xMEditId,st=window.__xMStatus;
 setTimeout(function(){
 if(typeof mangas!=='undefined'&&mangas.length){
-var m=window.mEditId?mangas.find(function(x){return x.id===window.mEditId}):mangas[mangas.length-1];
+var m=null;
+if(eid)m=mangas.find(function(x){return x.id===eid});
+if(!m)m=mangas[mangas.length-1];
 if(m){
 if(val)m.finishYear=val;
-if(m.status==='LIDO'&&!m.finishYear)m.finishYear=curY();
+if((st==='LIDO'||m.status==='LIDO')&&!m.finishYear)m.finishYear=curY();
 if(typeof saveMangas==='function')saveMangas();
-if(window.renderManga)renderManga();
+if(typeof renderManga==='function')renderManga();
+decMangas();
 }
 }
-},0);
+window.__xMEditId=null;window.__xMFY='';
+},40);
 });
 }
 
 function decAnimes(){
+if(window.__xDec)return;
+window.__xDec=true;
+try{
 ensure();
-if(typeof animes==='undefined'||!document.getElementById('animeListContainer'))return;
-document.querySelectorAll('#animeListContainer li.item').forEach(function(li){
-var id=Number(li.dataset.animeId);
-var a=animes.find(function(x){return x.id===id});
-if(!a)return;
+if(typeof animes==='undefined')return;
+var cont=document.getElementById('animeListContainer');if(!cont)return;
+cont.querySelectorAll('li.item').forEach(function(li){
+var id=Number(li.getAttribute('data-anime-id'));
+var a=animes.find(function(x){return x.id===id});if(!a)return;
 var body=li.querySelector('.body');if(!body)return;
 var meta=body.querySelector('.meta');
 if(!meta&&(a.finishYear||a.extras)){meta=document.createElement('div');meta.className='meta';body.appendChild(meta)}
 if(meta){
-meta.querySelectorAll('.xb').forEach(function(el){el.remove()});
-if(a.finishYear)meta.insertAdjacentHTML('beforeend','<span class="xb fy">🏁 '+esc(a.finishYear)+'</span>');
-if(a.extras)meta.insertAdjacentHTML('beforeend','<span class="xb ex">✨ '+esc(a.extras)+'</span>');
+meta.querySelectorAll('.xb').forEach(function(x){x.remove()});
+if(a.finishYear)meta.insertAdjacentHTML('beforeend','<span class="xb fy">🏁 '+escX(a.finishYear)+'</span>');
+if(a.extras)meta.insertAdjacentHTML('beforeend','<span class="xb ex">✨ '+escX(a.extras)+'</span>');
 }
 var acts=li.querySelector('.acts');
 if(acts&&!acts.querySelector('[data-action="xopen"]')){
@@ -107,27 +119,29 @@ var b=document.createElement('button');b.type='button';b.className='icon-btn';b.
 acts.insertBefore(b,acts.firstChild);
 }
 });
+}finally{setTimeout(function(){window.__xDec=false},60)}
 }
 
 function decMangas(){
+if(window.__xDec)return;
+window.__xDec=true;
+try{
 ensure();
-if(typeof mangas==='undefined'||!document.getElementById('mangaListContainer'))return;
-document.querySelectorAll('#mangaListContainer [data-mid]').forEach(function(el){
-var id=Number(el.dataset.mid);
-var m=mangas.find(function(x){return x.id===id});
-if(!m)return;
-var box=el.querySelector('.mbody')||el.querySelector('.body');
-if(!box)return;
-var hasFy=el.textContent.indexOf('🏁')!==-1;
-var row=box.querySelector('[data-xbadges]');
-if(!row&&((m.finishYear&&!hasFy)||m.extras)){
-row=document.createElement('div');row.dataset.xbadges='1';row.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-top:2px';
-box.appendChild(row);
-}
-if(row){
+if(typeof mangas==='undefined')return;
+var cont=document.getElementById('mangaListContainer');if(!cont)return;
+cont.querySelectorAll('[data-mid]').forEach(function(el){
+var id=Number(el.getAttribute('data-mid'));
+var m=mangas.find(function(x){return x.id===id});if(!m)return;
+var box=el.querySelector('.mbody')||el.querySelector('.body');if(!box)return;
+el.querySelectorAll('.xb').forEach(function(x){x.remove()});
+var nativeFy=false;
+el.querySelectorAll('.mpub,.mtag,.pill,.mst').forEach(function(x){if(x.textContent&&x.textContent.indexOf('🏁')!==-1)nativeFy=true});
+if((m.finishYear&&!nativeFy)||m.extras){
+var row=el.querySelector('[data-xbadges]');
+if(!row){row=document.createElement('div');row.setAttribute('data-xbadges','1');row.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-top:2px';box.appendChild(row)}
 row.innerHTML='';
-if(m.finishYear&&!hasFy)row.insertAdjacentHTML('beforeend','<span class="xb fy">🏁 '+esc(m.finishYear)+'</span>');
-if(m.extras)row.insertAdjacentHTML('beforeend','<span class="xb ex">✨ '+esc(m.extras)+'</span>');
+if(m.finishYear&&!nativeFy)row.insertAdjacentHTML('beforeend','<span class="xb fy">🏁 '+escX(m.finishYear)+'</span>');
+if(m.extras)row.insertAdjacentHTML('beforeend','<span class="xb ex">✨ '+escX(m.extras)+'</span>');
 }
 var acts=el.querySelector('.macts2')||el.querySelector('.acts');
 if(acts&&!acts.querySelector('[data-maction="xopen"]')){
@@ -135,6 +149,7 @@ var b=document.createElement('button');b.type='button';b.className='icon-btn';b.
 acts.insertBefore(b,acts.firstChild);
 }
 });
+}finally{setTimeout(function(){window.__xDec=false},60)}
 }
 
 async function searchAnimeExtras(a){
@@ -268,7 +283,7 @@ try{
 var res=kind==='anime'?await searchAnimeExtras(item):await searchMangaExtras(item);
 if(res&&res.length){
 var str=res.map(function(r){return r.label+(r.detail?' ('+r.detail+')':'')}).join('; ');
-document.getElementById('xRes').innerHTML='<div style="margin-bottom:6px;color:#6ee7b7">Encontrados:</div>'+res.map(function(r){return '<div style="padding:4px 0;border-bottom:1px solid #1e293b;color:#e2e8f0">'+esc(r.label)+(r.detail?' <span style="color:#94a3b8">('+esc(r.detail)+')</span>':'')+'</div>'}).join('');
+document.getElementById('xRes').innerHTML='<div style="margin-bottom:6px;color:#6ee7b7">Encontrados:</div>'+res.map(function(r){return '<div style="padding:4px 0;border-bottom:1px solid #1e293b;color:#e2e8f0">'+escX(r.label)+(r.detail?' <span style="color:#94a3b8">('+escX(r.detail)+')</span>':'')+'</div>'}).join('');
 if(!document.getElementById('xText').value)document.getElementById('xText').value=str;
 }else{
 document.getElementById('xRes').innerHTML='Nenhum extra encontrado. Você pode digitar manualmente acima.';
@@ -279,7 +294,8 @@ b.disabled=false;b.textContent='🔍 Buscar extras pós-final';
 document.getElementById('xSave').onclick=function(){
 var y=document.getElementById('xYear').value.replace(/[^0-9]/g,'').slice(0,4),t=document.getElementById('xText').value.trim();
 item.finishYear=y;item.extras=t;
-if(kind==='anime'){save();render()}else{saveMangas();renderManga()}
+if(kind==='anime'){save();if(typeof render==='function')render();decAnimes()}
+else{saveMangas();if(typeof renderManga==='function')renderManga();decMangas()}
 modal.classList.add('hidden');toast('Salvo');
 };
 modal.classList.remove('hidden');
@@ -294,12 +310,6 @@ e.stopImmediatePropagation();e.preventDefault();
 openX(kind,id);
 },true);
 
-// Wrappers para decorar e preencher ano automaticamente
-var origR=window.render;
-window.render=function(){if(origR)origR();decAnimes()};
-var origRM=window.renderManga;
-window.renderManga=function(){if(origRM)origRM();decMangas()};
-
 var alc=document.getElementById('animeListContainer');
 if(alc)alc.addEventListener('click',function(e){
 var el=e.target.closest&&e.target.closest('[data-action="toggle"]');
@@ -309,7 +319,7 @@ setTimeout(function(){
 if(typeof animes==='undefined')return;
 var a=animes.find(function(x){return x.id===id});
 if(a&&a.watched&&!a.finishYear){a.finishYear=curY();save();decAnimes()}
-},50);
+},60);
 },false);
 
 var mlc=document.getElementById('mangaListContainer');
@@ -321,13 +331,43 @@ setTimeout(function(){
 if(typeof mangas==='undefined')return;
 var m=mangas.find(function(x){return x.id===id});
 if(m&&m.status==='LIDO'&&!m.finishYear){m.finishYear=curY();saveMangas();decMangas()}
-},50);
+},60);
 },false);
 
-// Auto-busca de extras ao tocar no 🔄 manual
-var origFM=window.fetchMeta;
-if(origFM)window.fetchMeta=async function(id,manual){
-await origFM(id,manual);
+function observeLists(){
+var cA=document.getElementById('animeListContainer');
+var cM=document.getElementById('mangaListContainer');
+if(!window.__xObs){
+window.__xObs=true;
+try{
+var mo=new MutationObserver(function(){
+if(window.__xDec)return;
+if(cA&&cA.children.length)decAnimes();
+if(cM&&cM.children.length)decMangas();
+});
+if(cA)mo.observe(cA,{childList:true,subtree:true});
+if(cM)mo.observe(cM,{childList:true,subtree:true});
+}catch(e){}
+}
+}
+observeLists();
+
+if(typeof window.impB==='function'&&!window.__xImpWrapped){
+var oImp=window.impB;window.__xImpWrapped=true;
+window.impB=function(file){
+oImp(file);
+setTimeout(function(){
+ensure();if(typeof save==='function')save();if(typeof saveMangas==='function')saveMangas();
+if(typeof render==='function')render();if(typeof renderManga==='function')renderManga();
+decAnimes();decMangas();
+},300);
+};
+}
+
+if(typeof window.fetchMeta==='function'&&!window.__xFM){
+var oFM=window.fetchMeta;window.__xFM=true;
+window.fetchMeta=async function(id,manual){
+await oFM(id,manual);
 if(manual&&typeof animes!=='undefined'){
 var a=animes.find(function(x){return x.id===id});
 if(a&&(a.status==='FINISHED'||a.watched)&&!a.extras){
@@ -341,9 +381,11 @@ save();decAnimes();
 }
 }
 };
-var origFMM=window.fetchMangaMeta;
-if(origFMM)window.fetchMangaMeta=async function(id,manual){
-await origFMM(id,manual);
+}
+if(typeof window.fetchMangaMeta==='function'&&!window.__xFMM){
+var oFMM=window.fetchMangaMeta;window.__xFMM=true;
+window.fetchMangaMeta=async function(id,manual){
+await oFMM(id,manual);
 if(manual&&typeof mangas!=='undefined'){
 var m=mangas.find(function(x){return x.id===id});
 if(m&&!m.extras){
@@ -357,6 +399,7 @@ saveMangas();decMangas();
 }
 }
 };
+}
 
 decAnimes();decMangas();
 })();
