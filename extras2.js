@@ -105,3 +105,13 @@ m.classList.add('hidden');toast('Salvo');
 m.classList.remove('hidden');
 };
 })();
+function openExternalSearch(q, name){
+  const enc = encodeURIComponent(q);
+  const urls = {
+    naver: 'https://comic.naver.com/search?keyword=' + enc,
+    animeplanet: 'https://www.anime-planet.com/manga/all?name=' + enc,
+    comick: 'https://comick.io/search?q=' + enc,
+    mangaupdates: 'https://www.mangaupdates.com/series.html?search=' + enc
+  };
+  window.open(urls[name], '_blank');
+}
