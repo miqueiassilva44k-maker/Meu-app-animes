@@ -1,13 +1,12 @@
 (function(){
 if(window.__x2)return;window.__x2=1;
-var $=function(i){return document.getElementById(i)},E=window.XE,F=window.XF,C=window.XC;
+var $=function(i){return document.getElementById(i)},E=window.XE,F=window.XF;
 async function X(u,o,ms){var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||4500);try{return await fetch(u,Object.assign({signal:c.signal},o||{}))}catch(e){return null}finally{clearTimeout(t)}}
 function Z(t){return String(t||'').replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim()}
 async function findX(k,it){
 var base=Z(k==='anime'?it.title:(it.alias||it.title)),out=[],seen={},pe='';
 function add(l,d){var key=l+'|'+(d||'');if(!seen[key]){seen[key]=1;out.push({l:l,d:d||''})}}
 if(k==='anime'){
-try{
 var q=it.anilistId?'query($id:Int){Media(id:$id,type:ANIME){endDate{year month day} relations{edges{relationType node{id format episodes startDate{year} title{romaji english userPreferred}}}}}}':'query($s:String){Page(perPage:3){media(search:$s,type:ANIME){endDate{year month day} relations{edges{relationType node{id format episodes startDate{year} title{romaji english userPreferred}}}}}}}';
 var r=await X('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,variables:it.anilistId?{id:it.anilistId}:{s:base}})});
 if(r&&r.ok){
@@ -21,9 +20,7 @@ add(fm+': '+((n.title&&(n.title.userPreferred||n.title.romaji||n.title.english))
 });
 }
 }
-}catch(e){}
 }else{
-try{
 var q2='query($s:String){Page(perPage:3){media(search:$s,type:MANGA){endDate{year month day} relations{edges{relationType node{id format chapters startDate{year} title{romaji english userPreferred}}}}}}}';
 var r2=await X('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q2,variables:{s:base}})});
 if(r2&&r2.ok){
@@ -37,16 +34,15 @@ add(lb,(n.startDate&&n.startDate.year?n.startDate.year:'')+(n.chapters?' · '+n.
 });
 }
 }
-}catch(e){}
-try{
 var rd=await X('https://api.mangadex.org/manga?title='+encodeURIComponent(base)+'&limit=1&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica');
 if(rd&&rd.ok){
-var dm=(await rd.json()).data[0];
+var dd=await rd.json();
+var dm=dd.data&&dd.data[0];
 if(dm){
 var rf=await X('https://api.mangadex.org/manga/'+dm.id+'/feed?limit=100&order[chapter]=asc&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica');
 if(rf&&rf.ok){
-var ex=[];
-((await rf.json()).data||[]).forEach(function(ch){
+var ff=await rf.json(),ex=[];
+(ff.data||[]).forEach(function(ch){
 var at=ch.attributes||{},ns=String(at.chapter||'').trim(),tt=String(at.title||''),nv=parseFloat(ns)||0,tot=parseInt(it.total,10)||0;
 if(ns.indexOf('.')!==-1||/(extra|side|epilogue|after|special|omake|bonus|ep[ií]logo|final|sequel|spin|one.?shot)/i.test(tt)||(tot>0&&nv>tot&&nv<=tot+30))ex.push(ns+(tt?' ('+tt+')':''));
 });
@@ -54,7 +50,6 @@ if(ex.length)add(ex.length+' caps extras',ex.slice(0,5).join(', '));
 }
 }
 }
-}catch(e){}
 }
 return{pubEnd:pe,extras:out};
 }
@@ -97,18 +92,4 @@ m.classList.add('hidden');toast('Salvo');
 };
 m.classList.remove('hidden');
 };
-(function(){
-var ca=$('animeListContainer');
-if(ca)ca.addEventListener('click',function(e){
-var b=e.target.closest&&e.target.closest('[data-action="toggle"]');
-if(!b)return;var id=Number(b.dataset.id);
-setTimeout(function(){var a=(animes||[]).find(function(x){return x.id===id});if(a&&a.watched&&!a.finishYear){a.finishYear=C();save();window.XDecA()}},60);
-});
-var cm=$('mangaListContainer');
-if(cm)cm.addEventListener('click',function(e){
-var b=e.target.closest&&e.target.closest('[data-maction="mplus1"]');
-if(!b)return;var id=Number(b.dataset.id);
-setTimeout(function(){var m=(mangas||[]).find(function(x){return x.id===id});if(m&&m.status==='LIDO'&&!m.finishYear){m.finishYear=C();saveMangas();window.XDecM()}},60);
-});
-})();
 })();
