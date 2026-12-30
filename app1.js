@@ -48,7 +48,7 @@ const m2=s.match(/^(\d{4})-(\d{2})/);
 if(m2)return m2[2]+'/'+m2[1];
 return s;
 };
-const sanitize=a=>{if(!a||typeof a!=='object')return a;a.startDate=fmtD(a.startDate);a.endDate=fmtD(a.endDate);if(a.seasonParts&&typeof a.seasonParts!=='string')a.seasonParts='';return a};
+const sanitize=a=>{if(!a||typeof a!=='object')return a;a.startDate=fmtD(a.startDate);a.endDate=fmtD(a.endDate);if(a.seasonParts&&typeof a.seasonParts!=='string')a.seasonParts='';if(a.upcoming&&typeof a.upcoming!=='string')a.upcoming='';return a};
 const load=()=>{try{const s=localStorage.getItem(KEY),a=s&&JSON.parse(s);if(Array.isArray(a)&&a.length)return a.map(sanitize)}catch(e){}return INIT.map(x=>sanitize({...x}))};
 const save=()=>{try{animes.forEach(sanitize);localStorage.setItem(KEY,JSON.stringify(animes))}catch(e){}};
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
