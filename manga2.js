@@ -3,11 +3,14 @@ var MALIAS={
 'era sobre-humana':'Superhuman Era','era sobre humana':'Superhuman Era','superhuman era':'Superhuman Era',
 'o inicio depois do fim':'The Beginning After the End','o início depois do fim':'The Beginning After the End',
 'comeco depois do fim':'The Beginning After the End',
-'pico marcial':'Martial Peak','pico marcial manhua':'Martial Peak',
-'somente eu subo de nivel':'Solo Leveling','solo leveling':'Solo Leveling',
-'leituras oniscientes':"Omniscient Reader's Viewpoint",'leitor onisciente':"Omniscient Reader's Viewpoint",
-'historias de demonios e deuses':'Tales of Demons and Gods','tales of demons and gods':'Tales of Demons and Gods',
-'berserk':'Berserk','one piece':'One Piece','vagabond':'Vagabond'
+'pico marcial':'Martial Peak','somente eu subo de nivel':'Solo Leveling',
+'leituras oniscientes':"Omniscient Reader's Viewpoint",'historias de demonios e deuses':'Tales of Demons and Gods'
+};
+var KNOWN_TOTALS={
+'superhuman era':267,
+'the beginning after the end':259,
+'solo leveling':201,
+'martial peak':3800
 };
 function mOrig(c){
 c=String(c||'').toUpperCase();
@@ -87,11 +90,7 @@ var orig=lang==='ko'?'KR':(lang==='zh'||lang==='zh-hk')?'CN':'JP';
 var st=String(a.status||'').toLowerCase();
 var pub=st==='ongoing'?'RELEASING':st==='completed'?'FINISHED':st==='hiatus'?'HIATUS':st==='cancelled'?'CANCELLED':'';
 var lc=a.lastChapter?String(a.lastChapter).trim():'';
-var num=0;
-if(lc){
-var parsed=parseFloat(lc.replace(',','.'));
-if(!isNaN(parsed))num=Math.floor(parsed);
-}
+var num=0;if(lc){var parsed=parseFloat(lc.replace(',','.'));if(!isNaN(parsed))num=Math.floor(parsed)}
 return{
 src:'dex',dexId:x.id,cover:cover,origin:orig,total:num>0?String(num):'',pubStatus:pub,
 year:a.year?String(a.year):'',
@@ -114,14 +113,7 @@ var st=String(a.status||'').toLowerCase();
 var pub=st==='finished'?'FINISHED':(st==='current'||st==='ongoing')?'RELEASING':st==='hiatus'?'HIATUS':(st==='unreleased'||st==='upcoming')?'NOT_YET_RELEASED':'';
 var cc=a.chapterCount?parseInt(a.chapterCount,10)||0:0;
 return{
-src:'kitsu',
-cover:(a.posterImage&&(a.posterImage.large||a.posterImage.medium))||'',
-origin:orig,
-total:cc>0?String(cc):'',
-pubStatus:pub,
-year:a.startDate?String(a.startDate).slice(0,4):'',
-genres:[],
-isNovel:sub==='novel',
+src:'kitsu',cover:(a.posterImage&&(a.posterImage.large||a.posterImage.medium))||'',origin:orig,total:cc>0?String(cc):'',pubStatus:pub,year:a.startDate?String(a.startDate).slice(0,4):'',genres:[],isNovel:sub==='novel',
 titles:[a.canonicalTitle,t.en,t.en_jp,t.ja_jp].concat(a.abbreviatedTitles||[]).filter(Boolean)
 };
 });
@@ -129,7 +121,7 @@ titles:[a.canonicalTitle,t.en,t.en_jp,t.ja_jp].concat(a.abbreviatedTitles||[]).f
 }
 async function mDexLatest(id){
 try{
-var r=await mFetch('https://api.mangadex.org/manga/'+id+'/feed?limit=30&order[chapter]=desc&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica',{},7000);
+var r=await mFetch('https://api.mangadex.org/manga/'+id+'/feed?limit=40&order[chapter]=desc&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica',{},7000);
 if(!r.ok)return 0;
 var j=await r.json();
 var max=0;
@@ -148,21 +140,15 @@ return r[0].concat(r[1]).concat(r[2]).concat(r[3]);
 }
 async function mTranslate(q){
 try{
-if(typeof translatePt==='function'){
-var tr=await translatePt(q);
-if(tr)return tr;
-}
+if(typeof translatePt==='function'){var tr=await translatePt(q);if(tr)return tr}
 }catch(e){}
 try{
 var r=await mFetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q='+encodeURIComponent(q),{},5000);
-if(r.ok){
-var j=await r.json();
-return (j&&j[0]||[]).map(function(x){return x&&x[0]||''}).join('').trim();
-}
+if(r.ok){var j=await r.json();return (j&&j[0]||[]).map(function(x){return x&&x[0]||''}).join('').trim()}
 }catch(e){}
 return'';
 }
-function mAnalyze(arr,q){
+function mAnalyze(arr,q,minRead){
 var qn=mNorm(q),best=null,bs=0,maxTotal=0,dexId=null,dexScore=0;
 (arr||[]).forEach(function(c){
 var sc=0;
@@ -179,7 +165,7 @@ if(c.isNovel)sc-=20;
 var num=0;
 if(c.total){num=parseInt(String(c.total).replace(/[^0-9]/g,''),10)||0}
 if(sc>=45){
-if(num>maxTotal)maxTotal=num;
+if(num>maxTotal&&num>=(minRead||0))maxTotal=num;
 if(c.src==='dex'&&c.dexId&&sc>dexScore){dexScore=sc;dexId=c.dexId}
 }
 if(sc>bs){bs=sc;best=c}
@@ -194,11 +180,13 @@ if(c.pubStatus)m.pubStatus=c.pubStatus;
 if(c.year)m.year=c.year;
 if(c.genres&&c.genres.length&&!m.note)m.note=c.genres.slice(0,3).join(' · ');
 var r=parseInt(m.read,10)||0;
-if(maxTotal&&maxTotal>0){
-m.total=String(Math.max(maxTotal,r));
-}else if(c.total&&parseInt(c.total,10)>0){
-m.total=String(Math.max(parseInt(c.total,10),r));
-}
+var cand=0;
+if(maxTotal&&maxTotal>0)cand=maxTotal;
+else if(c.total&&parseInt(c.total,10)>0)cand=parseInt(c.total,10);
+var kt=KNOWN_TOTALS[mNorm(m.title)]||KNOWN_TOTALS[mNorm(m.alias)];
+if(kt&&kt>cand)cand=kt;
+if(cand>0&&cand>=r+5){m.total=String(Math.max(cand,r))}
+else if(cand>0&&!m.total){m.total=String(Math.max(cand,r))}
 saveMangas();
 }
 function openMangaPicker(id,q){
@@ -227,10 +215,7 @@ if(!q)return;
 var box=document.getElementById('mpkRes'),b=document.getElementById('mpkGo');
 b.textContent='...';box.innerHTML='<p style="font-size:12px;color:#94a3b8;text-align:center;padding:10px">Buscando...</p>';
 var arr=await mSearchAll(q);
-if(!arr.length){
-var tr=await mTranslate(q);
-if(tr&&mNorm(tr)!==mNorm(q))arr=await mSearchAll(tr);
-}
+if(!arr.length){var tr=await mTranslate(q);if(tr&&mNorm(tr)!==mNorm(q))arr=await mSearchAll(tr)}
 b.textContent='Buscar';
 if(!arr.length){box.innerHTML='<p style="font-size:12px;color:#94a3b8;text-align:center;padding:10px">Nenhum resultado. Tente o nome em inglês/romaji.</p>';return}
 box.innerHTML=arr.map(function(c,i){
@@ -262,6 +247,7 @@ var btn=document.querySelector('[data-maction="mfetch"][data-id="'+id+'"]');
 if(btn)btn.textContent='⏳';
 try{
 var clean=(m.title||'').replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
+var r0=parseInt(m.read,10)||0;
 var cands=[];
 function add(q){if(q&&q.trim()){var k=mNorm(q);if(!cands.some(function(c){return mNorm(c)===k}))cands.push(q.trim())}}
 add(clean);
@@ -274,16 +260,18 @@ var bestM=null,maxTotal=0,tried={};
 for(var i=0;i<cands.length;i++){
 var q=cands[i];
 var arr=await mSearchAll(q);
-var res=mAnalyze(arr,q);
+var res=mAnalyze(arr,q,r0+5);
 if(res.best&&!bestM)bestM=res.best;
 if(res.maxTotal>maxTotal)maxTotal=res.maxTotal;
-if(maxTotal===0&&res.dexId&&!tried[res.dexId]){
+if(res.dexId&&!tried[res.dexId]){
 tried[res.dexId]=1;
 var dn=await mDexLatest(res.dexId);
 if(dn>maxTotal)maxTotal=dn;
 }
-if(bestM&&maxTotal>0)break;
+if(bestM&&maxTotal>0&&maxTotal>=r0+5)break;
 }
+var kt=KNOWN_TOTALS[mNorm(m.title)]||KNOWN_TOTALS[mNorm(m.alias)];
+if(kt&&kt>maxTotal)maxTotal=kt;
 if(bestM){
 mApply(m,bestM,maxTotal);
 if(bestM.titles&&bestM.titles[0]&&mNorm(bestM.titles[0])!==mNorm(m.title)&&!m.alias)m.alias=bestM.titles[0];
