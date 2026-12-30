@@ -19,18 +19,30 @@ if(typeof animes==='undefined')return;
 var c=$('animeListContainer');if(!c)return;
 c.querySelectorAll('li.item').forEach(function(li){
 var id=Number(li.getAttribute('data-anime-id'));
+if(!id){
+var b=li.querySelector('[data-id]');
+if(b)id=Number(b.dataset.id);
+if(!id)return;
+li.setAttribute('data-anime-id',String(id));
+}
 var a=animes.find(function(x){return x.id===id});if(!a)return;
 var body=li.querySelector('.body');if(!body)return;
+var pe=a.pubEnd||F(a.endDate);
+var sig=(a.finishYear||'')+'|'+pe+'|'+(a.extras||'')+'|'+(a.watched?1:0);
 var meta=body.querySelector('.meta');
-if(!meta&&(a.finishYear||a.pubEnd||a.endDate||a.extras||a.watched)){meta=document.createElement('div');meta.className='meta';body.appendChild(meta)}
-if(meta){
+if(!meta&&(a.finishYear||pe||a.extras||a.watched)){
+meta=document.createElement('div');meta.className='meta';body.appendChild(meta);
+}
+if(meta&&meta.dataset.xsig!==sig){
+meta.dataset.xsig=sig;
 meta.querySelectorAll('.xb').forEach(function(x){x.remove()});
 meta.querySelectorAll('.mtag').forEach(function(x){if(x.textContent.indexOf('🏁')!==-1)x.remove()});
-if(a.finishYear)meta.insertAdjacentHTML('beforeend','<span class="xb fy" data-xopen="anime" data-id="'+a.id+'">👤 Eu: '+E(a.finishYear)+'</span>');
-else if(a.watched)meta.insertAdjacentHTML('beforeend','<span class="xb fy" data-xopen="anime" data-id="'+a.id+'">👤 Eu: +ano</span>');
-var pe=a.pubEnd||F(a.endDate);
-if(pe)meta.insertAdjacentHTML('beforeend','<span class="xb pub" data-xopen="anime" data-id="'+a.id+'">🏁 Obra: '+E(pe)+'</span>');
-if(a.extras)meta.insertAdjacentHTML('beforeend','<span class="xb ex" data-xopen="anime" data-id="'+a.id+'">✨ '+E(a.extras)+'</span>');
+var h='';
+if(a.finishYear)h+='<span class="xb fy" data-xopen="anime" data-id="'+a.id+'">👤 Eu: '+E(a.finishYear)+'</span>';
+else if(a.watched)h+='<span class="xb fy" data-xopen="anime" data-id="'+a.id+'">👤 Eu: +ano</span>';
+if(pe)h+='<span class="xb pub" data-xopen="anime" data-id="'+a.id+'">🏁 Obra: '+E(pe)+'</span>';
+if(a.extras)h+='<span class="xb ex" data-xopen="anime" data-id="'+a.id+'">✨ '+E(a.extras)+'</span>';
+if(h)meta.insertAdjacentHTML('beforeend',h);
 }
 var acts=li.querySelector('.acts');
 if(acts&&!acts.querySelector('[data-xopen]')){
@@ -49,7 +61,16 @@ var af=$('addAnimeForm');
 if(af&&!af.dataset.xw){
 af.dataset.xw='1';
 af.addEventListener('submit',function(){var i=$('animeFinishYear');window.__xAFY=i?i.value.replace(/[^0-9]/g,'').slice(0,4):''},true);
-af.addEventListener('submit',function(){var v=window.__xAFY||'';setTimeout(function(){if(typeof animes==='undefined'||!animes.length)return;var a=animes[animes.length-1];if(v)a.finishYear=v;if(a.watched&&!a.finishYear)a.finishYear=C();save();render();decA()},40)});
+af.addEventListener('submit',function(){
+var v=window.__xAFY||'';
+setTimeout(function(){
+if(typeof animes==='undefined'||!animes.length)return;
+var a=animes[animes.length-1];
+if(v)a.finishYear=v;
+if(a.watched&&!a.finishYear)a.finishYear=C();
+save();render();decA();
+},40);
+});
 }
 })();
 document.addEventListener('click',function(e){
@@ -59,17 +80,23 @@ e.stopImmediatePropagation();e.preventDefault();
 window.XOpen(b.getAttribute('data-xopen'),Number(b.dataset.id));
 },true);
 var ca=$('animeListContainer');
-if(ca)ca.addEventListener('click',function(e){
+if(ca&&!ca.dataset.xToggle){
+ca.dataset.xToggle='1';
+ca.addEventListener('click',function(e){
 var b=e.target.closest&&e.target.closest('[data-action="toggle"]');
-if(!b)return;var id=Number(b.dataset.id);
-setTimeout(function(){if(typeof animes==='undefined')return;var a=animes.find(function(x){return x.id===id});if(a&&a.watched&&!a.finishYear){a.finishYear=C();save();decA()}},60);
+if(!b)return;
+var id=Number(b.dataset.id);
+setTimeout(function(){
+if(typeof animes==='undefined')return;
+var a=animes.find(function(x){return x.id===id});
+if(a&&a.watched&&!a.finishYear){a.finishYear=C();save();decA()}
+},60);
 });
-if(!window.__xObs){
-window.__xObs=1;
-try{
-var mo=new MutationObserver(function(){var ca=$('animeListContainer');if(ca&&ca.children.length)decA()});
-var ca=$('animeListContainer');if(ca)mo.observe(ca,{childList:true,subtree:true});
-}catch(e){}
+}
+if(typeof window.render==='function'&&!window.__x1RW){
+window.__x1RW=1;
+var oR=window.render;
+window.render=function(){oR();decA()};
 }
 decA();
 })();
