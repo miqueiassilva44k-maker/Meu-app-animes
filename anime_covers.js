@@ -1,7 +1,7 @@
 (function(){
 if(window.__ac)return;window.__ac=1;
 var CK='anime_covers_v1',VK='animes_view_v1',view='list';
-var cc={};try{cc=JSON.parse(localStorage.getItem(CK)||'{}')}catch(e){}
+var cc={};try{cc=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(e){}
 try{var s=localStorage.getItem(VK);if(s==='grid'||s==='list')view=s}catch(e){}
 var $=function(i){return document.getElementById(i)};
 function nt(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
@@ -43,6 +43,7 @@ cv.innerHTML=(u?'<img src="'+E(u)+'" loading="lazy" onerror="this.style.display=
 }
 });
 }
+window.XDecC=dec;
 async function fe(u,o,ms){
 var c=new AbortController(),t=setTimeout(function(){try{c.abort()}catch(e){}},ms||4500);
 try{return await fetch(u,Object.assign({signal:c.signal},o||{}))}catch(e){return null}finally{clearTimeout(t)}
@@ -81,11 +82,13 @@ if(r&&r.ok){var j=await r.json(),m=j&&j.data&&j.data.Media,u=m&&m.coverImage&&(m
 }catch(e){}
 };
 }
-if(c0){
-try{new MutationObserver(dec).observe(c0,{childList:true})}catch(e){}
+if(typeof window.render==='function'&&!window.__acRW){
+window.__acRW=1;
+var oR=window.render;
+window.render=function(){oR();appV();dec()};
 }
 document.addEventListener('click',function(e){
 if(e.target&&e.target.id==='tabAnimes'){setTimeout(function(){appV();dec();batch()},120)}
 });
 appV();dec();setTimeout(batch,700);
-})(); 
+})();
