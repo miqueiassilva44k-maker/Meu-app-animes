@@ -25,7 +25,7 @@ var seen=new Set([root.id]);
 var okRel=function(r){return ['SEQUEL','PREQUEL','PARENT'].indexOf(r)!==-1};
 var queue=[root];
 var depth=0;
-while(queue.length&&depth<4&&map.size<60){
+while(queue.length&&depth<8&&map.size<120){
 var next=[];
 var need=[];
 var i,j,e,nid;
