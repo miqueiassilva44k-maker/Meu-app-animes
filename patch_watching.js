@@ -302,3 +302,55 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);
   apply(); setTimeout(apply,500); setTimeout(apply,1000);
 })();
+(function(){
+  if(window.__topoUIManga)return; window.__topoUIManga=1;
+  var css=''
+    +'.topo-wrap{display:flex!important;flex-direction:column!important;gap:8px!important;width:100%!important;margin-bottom:10px!important}'
+    +'.topo-wrap input[placeholder="Pesquisar..."],.topo-wrap input[type="search"]{width:100%!important;flex:none!important;border-color:rgba(56,189,248,.25)!important;box-shadow:inset 0 0 10px rgba(56,189,248,.06)!important}'
+    +'.topo-wrap .filters{display:flex!important;grid-template-columns:none!important;gap:8px!important;overflow-x:auto!important;padding:2px 2px 6px!important;background:transparent!important;border:0!important;width:100%!important;scrollbar-width:none!important}'
+    +'.topo-wrap .filters::-webkit-scrollbar{display:none!important}'
+    +'.topo-wrap .fbtn,.topo-wrap .filters button{flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;gap:6px!important;white-space:nowrap!important;border-radius:99px!important;padding:8px 13px!important;background:rgba(16,20,30,.85)!important;border:1px solid rgba(148,163,184,.16)!important;color:#94a3b8!important;font-size:12px!important;font-weight:600!important}'
+    +'.topo-wrap .fbtn.on,.topo-wrap .filters button.on{background:linear-gradient(135deg,#5b5bf6,#4f46e5)!important;border-color:#818cf8!important;color:#fff!important;box-shadow:0 0 14px rgba(99,102,241,.55)!important}'
+    +'.topo-wrap .fbtn svg,.topo-wrap .filters button svg{width:14px!important;height:14px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;flex-shrink:0!important}'
+    +'.topo-wrap .fbtn[data-filter="watching"],.topo-wrap .fbtn[data-filter="reading"],.topo-wrap .fbtn[data-filter="lendo"],.topo-wrap .fbtn.reading,.topo-wrap .fbtn.watching,.topo-wrap .fbtn.lendo{border-color:rgba(56,189,248,.35)!important;color:#7dd3fc!important;box-shadow:0 0 10px rgba(56,189,248,.15)!important}'
+    +'.topo-wrap .fbtn[data-filter="watching"] svg,.topo-wrap .fbtn[data-filter="reading"] svg,.topo-wrap .fbtn[data-filter="lendo"] svg,.topo-wrap .fbtn.reading svg,.topo-wrap .fbtn.watching svg,.topo-wrap .fbtn.lendo svg{stroke:#38bdf8!important;filter:drop-shadow(0 0 4px rgba(56,189,248,.9))!important}';
+  var s=document.createElement('style'); s.id='topoUiMangaCss'; s.textContent=css; document.head.appendChild(s);
+
+  var IC={
+    all:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    eye:'<svg viewBox="0 0 24 24"><path d="M2 12c2.5-4.5 6.5-7 10-7s7.5 2.5 10 7c-2.5 4.5-6.5 7-10 7s-7.5-2.5-10-7z"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="1" fill="#38bdf8" stroke="none"/><path d="M4.5 12h2M17.5 12h2"/></svg>',
+    chk:'<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>',
+    clk:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/></svg>',
+    star:'<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.8-4.3 4.1 1 5.8L12 16.3 6.8 19l1-5.8L3.5 9.1l5.9-.8L12 3z"/></svg>',
+    flg:'<svg viewBox="0 0 24 24"><path d="M5 21V4h9l-1 3h6l-1.5 5H18l-1 3H7v6"/></svg>',
+    cal:'<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>'
+  };
+
+  function apply(){
+    var boxes=document.querySelectorAll('.filters');
+    for(var k=0;k<boxes.length;k++){
+      var box=boxes[k];
+      if(box.closest('#animeTab')||box.parentNode.classList.contains('topo-wrap'))continue;
+      var panel=box.parentNode;
+      var inp=panel.querySelector('input[placeholder="Pesquisar..."], input[type="search"]');
+      var w=document.createElement('div'); w.className='topo-wrap';
+      panel.insertBefore(w,box);
+      if(inp) w.appendChild(inp);
+      w.appendChild(box);
+      var map={all:IC.all,todos:IC.all,watching:IC.eye,reading:IC.eye,assistindo:IC.eye,lendo:IC.eye,watched:IC.chk,read:IC.chk,assistidos:IC.chk,lidos:IC.chk,lido:IC.chk,pending:IC.clk,pendente:IC.clk,pendentes:IC.clk,fav:IC.star,favorite:IC.star,favorito:IC.star,favoritos:IC.star,finished:IC.flg,finalizado:IC.flg,finalizados:IC.flg,upcoming:IC.cal,embreve:IC.cal};
+      var btns=box.querySelectorAll('.fbtn,button');
+      for(var i=0;i<btns.length;i++){
+        var b=btns[i];
+        var txt=b.textContent.trim();
+        var key=(b.dataset.filter||txt).toLowerCase().replace(/[^a-z]/g,'');
+        if(!b.querySelector('svg')){
+          var ic=map[key]||IC.all;
+          b.innerHTML=ic+'<span>'+txt+'</span>';
+        }
+      }
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);
+  apply(); setTimeout(apply,600); setTimeout(apply,1500);
+  document.addEventListener('click',function(){setTimeout(apply,120);},true);
+})();
