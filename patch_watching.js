@@ -13,7 +13,7 @@
     + '.watch-badge{background:rgba(14,165,233,.18)!important;border:1px solid rgba(56,189,248,.45)!important;color:#7dd3fc!important;font-family:inherit!important;font-size:11px!important;padding:2px 8px!important;border-radius:8px!important}';
   var st = document.createElement('style');
   st.id = 'watchCssV3';
-  st.textContent = css;
+  st.textContent = css + ' #animeListContainer *:has(.chk){position:relative!important}';
   document.head.appendChild(st);
 
   function $(id) { return document.getElementById(id); }
