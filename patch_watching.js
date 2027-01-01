@@ -354,3 +354,26 @@
   apply(); setTimeout(apply,600); setTimeout(apply,1500);
   document.addEventListener('click',function(){setTimeout(apply,120);},true);
 })();
+(function(){
+  if(window.__fixHeaderIconSafe)return; window.__fixHeaderIconSafe=1;
+
+  var s=document.createElement('style');
+  s.textContent=''
+    +'.chk:not(#animeListContainer .chk),'
+    +'.ui-ic:not(#animeListContainer .ui-ic):not(.fbtn .ui-ic):not(.filters .ui-ic):not(button .ui-ic)'
+    +'{display:none!important;visibility:hidden!important;width:0!important;height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}';
+  document.head.appendChild(s);
+
+  function limpar(){
+    document.querySelectorAll('.chk,.ui-ic').forEach(function(el){
+      if(!el.closest('#animeListContainer') && !el.closest('.fbtn') && !el.closest('.filters') && !el.closest('button')){
+        el.remove();
+      }
+    });
+  }
+
+  limpar();
+  setTimeout(limpar,300);
+  setTimeout(limpar,1000);
+  document.addEventListener('click',function(){setTimeout(limpar,150);},true);
+})();
