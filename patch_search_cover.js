@@ -143,3 +143,22 @@ document.addEventListener('click',function(e){
   }
 },true);
 })();
+(()=>{
+if(window.__castDates)return;window.__castDates=1;
+var IMG='https://image.tmdb.org/t/p/w500/ubDtIBwdS9b29sBofAkqWz3PqkT.jpg';
+function apply(){
+  if(typeof animes==='undefined'||!Array.isArray(animes))return;
+  var a=animes.find(x=>/^castlevania$/i.test((x.title||x.name||'').trim()))||animes.find(x=>Number(x.id)===9);
+  if(!a)return;
+  var f={year:2017,month:7,day:7},t={year:2021,month:5,day:13};
+  a.aired={from:'2017-07-07T00:00:00+00:00',to:'2021-05-13T00:00:00+00:00',prop:{from:f,to:t},string:'Jul 7, 2017 to May 13, 2021'};
+  a.startDate=f;a.endDate=t;a.premiered='2017-07-07';a.releaseDate='2017-07-07';a.finishedDate='13/05/2021';a.obraDate='13/05/2021';a.end_date='2021-05-13';
+  a.year='2017';a.episodes=32;a.eps=32;a.temporadas=4;a.seasons=4;a.type='TV';a.status='FINISHED';
+  ['cover','img','image','poster','coverUrl','cover_url','imgUrl','imageUrl','image_url','img_url','thumb','thumbnail','thumbnail_url','capa','coverImage'].forEach(k=>a[k]=IMG);
+  if(typeof save==='function')save();
+  if(typeof render==='function')render();
+}
+setTimeout(apply,300);
+setTimeout(apply,1000);
+document.addEventListener('click',()=>setTimeout(apply,200),true);
+})();
