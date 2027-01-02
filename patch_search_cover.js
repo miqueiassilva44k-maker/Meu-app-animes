@@ -147,3 +147,38 @@ if(typeof save==='function')save();if(typeof render==='function')render();
 }
 setTimeout(patchCast,400);
 })();
+(()=>{
+if(window.__fixRestore)return;window.__fixRestore=1;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('#importBtn');
+  if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='.json,application/json';
+  inp.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(inp);
+  inp.onchange=()=>{
+    const f=inp.files&&inp.files[0];if(!f)return;
+    const fr=new FileReader();
+    fr.onload=()=>{
+      try{
+        const raw=JSON.parse(fr.result);
+        const arr=Array.isArray(raw)?raw:(Array.isArray(raw.animes)?raw.animes:null);
+        if(!arr)return alert('Arquivo inválido.');
+        if(typeof animes!=='undefined'){
+          animes.length=0;arr.forEach(x=>animes.push(x));
+          if(typeof save==='function')save();
+          if(typeof render==='function')render();
+          alert('Backup restaurado: '+arr.length+' animes.');
+        }
+        if(raw&&Array.isArray(raw.mangas)){
+          try{localStorage.setItem('mangas_lista_v1',JSON.stringify(raw.mangas));}catch(_){}
+        }
+      }catch(err){alert('Erro ao ler o backup: '+err.message);}
+      inp.remove();
+    };
+    fr.readAsText(f);
+  };
+  inp.click();
+},true);
+})();
