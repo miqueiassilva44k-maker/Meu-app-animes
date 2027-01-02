@@ -1,6 +1,6 @@
 const KEY='animes_lista_v3';
 const RAW='';
-const INI=[];
+const INI_old=RAW.split('\n').filter(Boolean).map(l=>{
 const $=id=>document.getElementById(id);
 const pad=n=>n<10?'0'+n:''+n;
 const fmtD=d=>{
@@ -41,7 +41,7 @@ function renumberAll(){animes.sort(cmp).forEach((a,i)=>{a.num=String(i+1)});save
 const toggle=id=>{const a=animes.find(x=>x.id===id);if(!a)return;a.watched=!a.watched;save();render();toast(a.watched?'Assistido':'Pendente')};
 const toggleFav=id=>{const a=animes.find(x=>x.id===id);if(!a)return;a.fav=!a.fav;save();render();toast(a.fav?'Favoritado':'Removido dos favoritos')};
 const del=id=>{const a=animes.find(x=>x.id===id);if(!a)return;confirmM('Excluir anime','Excluir "'+a.title+'"?',()=>{animes=animes.filter(x=>x.id!==id);renumberAll();render();toast('Excluído')})};
-const save=(id,v)=>{const a=animes.find(x=>x.id===id);if(!a)return;a.note=String(
+const save_old=(id,v)=>{const a=animes.find(x=>x.id===id);if(!a)return;a.note=String(
 const saveO=(id,v)=>{const a=animes.find(x=>x.id===id);if(!a)return;a.note=String(v||'').trim();editNote=null;save();render();toast('Observação atualizada')};
 function render(){
 if(window.__batchMode)return;
