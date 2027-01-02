@@ -1,73 +1,82 @@
 (function(){
-  if(window.__searchFix)return; window.__searchFix=1;
-  function simpleQ(q){
-    var s=q.split(/[:;!?]/)[0].trim();
-    var w=s.split(/\s+/);
-    return w.length>4?w.slice(0,4).join(' '):s;
+  if(window.__anilistSearch)return; window.__anilistSearch=1;
+
+  function toJikan(m){
+    return {
+      mal_id: m.id,
+      title: m.title.romaji || m.title.english || m.title.native,
+      title_english: m.title.english,
+      images:{jpg:{image_url:m.coverImage.large}},
+      episodes: m.episodes,
+      type: m.format,
+      status: m.status==='FINISHED'?'Finished Airing':(m.status==='RELEASING'?'Currently Airing':'Not yet aired'),
+      aired:{prop:{from:{year:m.startDate&&m.startDate.year}}}
+    };
   }
-  function anilist(q){
+
+  function searchAniList(q){
     return fetch('https://graphql.anilist.co',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
-        query:'query($s:String){Page(perPage:1){media(search:$s,type:ANIME){id title{romaji english} coverImage{large} episodes status format startDate{year}}}}',
+        query:'query($s:String){Page(perPage:5){media(search:$s,type:ANIME){id title{romaji english native} coverImage{large} episodes status format startDate{year}}}}',
         variables:{s:q}
       })
     }).then(function(r){return r.json();}).then(function(j){
-      var m=j&&j.data&&j.data.Page&&j.data.Page.media&&j.data.Page.media[0];
-      if(!m)return null;
-      var st=m.status==='FINISHED'?'Finished Airing':(m.status==='RELEASING'?'Currently Airing':'Not yet aired');
-      return {data:[{
-        mal_id:m.id,
-        title:m.title.romaji||m.title.english,
-        title_english:m.title.english,
-        images:{jpg:{image_url:m.coverImage.large}},
-        episodes:m.episodes,
-        type:m.format,
-        status:st,
-        aired:{prop:{from:{year:m.startDate&&m.startDate.year}}}
-      }]};
-    }).catch(function(){return null;});
+      var arr = j && j.data && j.data.Page && j.data.Page.media;
+      if(!arr || !arr.length) return {data:[]};
+      return {data: arr.map(toJikan)};
+    }).catch(function(){return {data:[]};});
   }
-  var of=window.fetch;
-  window.fetch=function(u,o){
-    var url=typeof u==='string'?u:(u&&u.url)||'';
-    var isJ=url.indexOf('api.jikan.moe')>-1&&url.indexOf('q=')>-1;
-    return of.apply(this,arguments).then(function(res){
-      if(!isJ||!res.ok)return res;
-      return res.clone().json().then(function(d){
-        if(d&&d.data&&d.data.length)return res;
-        var q='';
-        try{q=decodeURIComponent(url.split('q=')[1].split('&')[0]);}catch(e){}
-        if(!q)return res;
-        return anilist(q).then(function(a){
-          if(a)return new Response(JSON.stringify(a),{status:200,headers:{'Content-Type':'application/json'}});
-          var sq=simpleQ(q);
-          if(sq&&sq!==q){
-            var nu=url.replace('q='+encodeURIComponent(q),'q='+encodeURIComponent(sq));
-            return of.call(window,nu,o).then(function(r2){
-              if(r2.ok)return r2;
-              return anilist(sq).then(function(a2){
-                return a2?new Response(JSON.stringify(a2),{status:200,headers:{'Content-Type':'application/json'}}):res;
-              });
-            });
-          }
-          return res;
-        });
-      }).catch(function(){return res;});
-    });
-  };
-  var ox=XMLHttpRequest.prototype.open;
-  XMLHttpRequest.prototype.open=function(m,u){
-    if(typeof u==='string'&&u.indexOf('api.jikan.moe')>-1&&u.indexOf('q=')>-1){
+
+  // Intercepta fetch
+  var origFetch = window.fetch;
+  window.fetch = function(url, opts){
+    var u = typeof url === 'string' ? url : (url && url.url) || '';
+    if(u.indexOf('api.jikan.moe') > -1 && u.indexOf('q=') > -1){
       try{
-        var q=decodeURIComponent(u.split('q=')[1].split('&')[0]);
-        if(q.length>28||/[:;!?]/.test(q)){
-          var sq=simpleQ(q);
-          if(sq)u=u.replace('q='+encodeURIComponent(q),'q='+encodeURIComponent(sq));
+        var q = decodeURIComponent(u.split('q=')[1].split('&')[0]);
+        if(q){
+          return searchAniList(q).then(function(res){
+            return new Response(JSON.stringify(res), {status:200, headers:{'Content-Type':'application/json'}});
+          });
         }
       }catch(e){}
     }
-    return ox.apply(this,arguments);
+    return origFetch.apply(this, arguments);
   };
+
+  // Intercepta XMLHttpRequest
+  var origOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function(method, url){
+    var u = typeof url === 'string' ? url : '';
+    if(u.indexOf('api.jikan.moe') > -1 && u.indexOf('q=') > -1){
+      try{
+        var q = decodeURIComponent(u.split('q=')[1].split('&')[0]);
+        if(q){
+          var self = this;
+          searchAniList(q).then(function(res){
+            Object.defineProperty(self, 'readyState', {value:4, writable:false});
+            Object.defineProperty(self, 'status', {value:200, writable:false});
+            Object.defineProperty(self, 'responseText', {value:JSON.stringify(res), writable:false});
+            Object.defineProperty(self, 'response', {value:JSON.stringify(res), writable:false});
+            if(self.onload) self.onload();
+            if(self.onreadystatechange) self.onreadystatechange();
+          });
+          return;
+        }
+      }catch(e){}
+    }
+    return origOpen.apply(this, arguments);
+  };
+
+  // Limpa cache de capas falhas
+  try{
+    for(var i=localStorage.length-1; i>=0; i--){
+      var k = localStorage.key(i);
+      if(k && (k.indexOf('cover') > -1 || k.indexOf('cache') > -1 || k.indexOf('anime_img') > -1)){
+        localStorage.removeItem(k);
+      }
+    }
+  }catch(e){}
 })();
