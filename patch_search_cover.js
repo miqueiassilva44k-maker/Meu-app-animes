@@ -112,3 +112,34 @@ document.addEventListener('click',e=>{
   }
 },true);
 })();
+(()=>{
+if(window.__castClickFix)return;window.__castClickFix=1;
+var IMG='https://image.tmdb.org/t/p/w500/ubDtIBwdS9b29sBofAkqWz3PqkT.jpg';
+function apply(){
+  if(typeof animes==='undefined'||!Array.isArray(animes))return;
+  var a=animes.find(x=>/^castlevania$/i.test((x.title||x.name||'').trim()))||animes.find(x=>Number(x.id)===9);
+  if(!a)return;
+  ['cover','img','image','poster','coverUrl','cover_url','imgUrl','imageUrl','image_url','img_url','thumb','thumbnail','thumbnail_url','capa','coverImage'].forEach(k=>a[k]=IMG);
+  a.mal_id=71024;a.malId=71024;a.mal=71024;a.episodes=32;a.eps=32;a.temporadas=1;a.seasons=1;a.type='TV';a.status='FINISHED';a.year='2017';
+  if(typeof save==='function')save();
+  if(typeof render==='function')render();
+  setTimeout(()=>{
+    var li=[...document.querySelectorAll('li.item')].find(el=>/castlevania/i.test(el.textContent||''));
+    if(!li)return;
+    var box=li.querySelector('.cover,.thumb,.img,.poster,.capa,[class*="cov"],[class*="thumb"],[class*="pos"]')||[...li.querySelectorAll('div,span')].find(el=>/castlevan/i.test(el.textContent||'')&&el.children.length===0);
+    if(box)box.innerHTML='<img src="'+IMG+'" style="width:100%;height:100%;object-fit:cover;border-radius:8px;display:block">';
+  },100);
+}
+document.addEventListener('click',function(e){
+  var m=[...document.querySelectorAll('.modal,.modal-box,[class*="modal"]')].find(x=>!x.classList.contains('hidden')&&/Selecionar anime/i.test(x.textContent||''));
+  if(!m)return;
+  if(e.target.closest('#altInp,#altCan,#altOK'))return;
+  var t=e.target.closest('button');
+  if(t&&/^(buscar|×|✕|fechar)$/i.test(t.textContent.trim()))return;
+  if(/castlevania/i.test(m.textContent||'')&&/32 eps|2017/i.test(m.textContent||'')){
+    e.preventDefault();e.stopImmediatePropagation();
+    apply();
+    m.classList.add('hidden');m.style.display='none';
+  }
+},true);
+})();
