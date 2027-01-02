@@ -2,7 +2,7 @@
   if(window.__tmdbFix)return; window.__tmdbFix=1;
 
   // Opcional: cole aqui sua API Key v3 do TMDB (themoviedb.org). Se deixar vazio, usa o fallback sem chave (iTunes).
-  var TMDB_KEY='';
+  var TMDB_KEY='';34c8a8074ae6dac24b4bee203baf7d94
 
   function toJ(m){return{mal_id:m.idMal||m.id,title:m.title.romaji||m.title.english||m.title.native,title_english:m.title.english,images:{jpg:{image_url:m.coverImage&&m.coverImage.large}},episodes:m.episodes,type:m.format||'TV',status:m.status==='FINISHED'?'Finished Airing':(m.status==='RELEASING'?'Currently Airing':'Not yet aired'),aired:{prop:{from:{year:m.startDate&&m.startDate.year}}}};}
   function fromTMDB(x,mov){return{mal_id:x.id,title:x.name||x.title,title_english:x.original_name||x.original_title,images:{jpg:{image_url:x.poster_path?'https://image.tmdb.org/t/p/w500'+x.poster_path:''}},episodes:x.number_of_episodes||null,type:mov?'Movie':'TV',status:'Finished Airing',aired:{prop:{from:{year:((x.first_air_date||x.release_date)||'').slice(0,4)}}}};}
@@ -79,4 +79,17 @@
     }
     return ox.apply(this,arguments);
   };
+})();
+(function(){
+  if(window.__tmdbAttrColor)return; window.__tmdbAttrColor=1;
+  function put(){
+    if(document.getElementById('tmdb-attr'))return;
+    var d=document.createElement('div');
+    d.id='tmdb-attr';
+    d.style.cssText='margin:18px auto 28px;padding:12px;max-width:340px;text-align:center;font-size:10px;line-height:1.45;color:#7c8599;border-top:1px solid #1e2433';
+    d.innerHTML='<svg viewBox="0 0 180 76" style="height:28px;display:block;margin:0 auto 6px" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#90cea1"/><stop offset="1" stop-color="#01b4e4"/></linearGradient></defs><path d="M2 4h52v12H36v18H20V16H2z" fill="#90cea1"/><path d="M58 4h14l8 16 8-16h14v30H90V18l-7 14h-6l-7-14v16H58z" fill="#90cea1"/><rect x="108" y="4" width="70" height="26" rx="13" fill="#01b4e4"/><rect x="2" y="46" width="82" height="26" rx="13" fill="url(#tg)"/><path d="M100 46h16c10 0 16 5 16 13s-6 13-16 13h-16zm13 8v10h3c4 0 6-2 6-5s-2-5-6-5z" fill="#01b4e4"/><path d="M136 46h17c6 0 9 2 9 6 0 2-1 4-4 5 3 1 5 3 5 6 0 5-4 9-11 9h-16zm12 7v4h4c2 0 3-1 3-2s-1-2-3-2zm0 9v5h5c2 0 4-1 4-2.5s-2-2.5-4-2.5z" fill="#01b4e4"/></svg><span>Este produto usa a API do TMDB, mas não é endossado ou certificado pelo TMDB.</span>';
+    document.body.appendChild(d);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',put);
+  else put();
 })();
