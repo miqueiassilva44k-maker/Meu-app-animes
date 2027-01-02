@@ -1,22 +1,40 @@
 (function(){
-  if(window.__sFixV3)return; window.__sFixV3=1;
-  function toJ(m){return{mal_id:m.id,title:m.title.romaji||m.title.english||m.title.native,title_english:m.title.english,images:{jpg:{image_url:m.coverImage&&m.coverImage.large}},episodes:m.episodes,type:m.format,status:m.status==='FINISHED'?'Finished Airing':(m.status==='RELEASING'?'Currently Airing':'Not yet aired'),aired:{prop:{from:{year:m.startDate&&m.startDate.year}}}};}
-  function qG(q,v){return fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,variables:v})}).then(function(r){return r.json();}).catch(function(){return null;});}
+  if(window.__sFixV5)return; window.__sFixV5=1;
+  function toJ(m){return{mal_id:m.idMal||m.id,title:m.title.romaji||m.title.english||m.title.native,title_english:m.title.english,images:{jpg:{image_url:m.coverImage&&m.coverImage.large}},episodes:m.episodes,type:m.format||'TV',status:m.status==='FINISHED'?'Finished Airing':(m.status==='RELEASING'?'Currently Airing':'Not yet aired'),aired:{prop:{from:{year:m.startDate&&m.startDate.year}}}};}
+  function gql(q,v){return fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,variables:v})}).then(function(r){return r.json();}).catch(function(){return null;});}
   function simp(q){var s=q.split(/[:;!?]/)[0].trim();var w=s.split(/\s+/);return w.length>3?w.slice(0,3).join(' '):s;}
+  var Q1='query($s:String){Page(perPage:5){media(search:$s,type:ANIME){id idMal title{romaji english native} coverImage{large} episodes status format startDate{year}}}}';
+  function byId(mal,al){
+    if(mal){
+      return gql('query($i:Int){Media(idMal:$i){id idMal title{romaji english native} coverImage{large} episodes status format startDate{year}}}',{i:Number(mal)}).then(function(j){
+        var m=j&&j.data&&j.data.Media;
+        if(m)return{data:[toJ(m)]};
+        return fetch('https://api.jikan.moe/v4/anime/'+mal).then(function(r){return r.json();}).then(function(d){
+          return d&&d.data?{data:[d.data]}:{data:[]};
+        }).catch(function(){return{data:[]};});
+      });
+    }
+    if(al){
+      return gql('query($i:Int){Media(id:$i){id idMal title{romaji english native} coverImage{large} episodes status format startDate{year}}}',{i:Number(al)}).then(function(j){
+        var m=j&&j.data&&j.data.Media;
+        return{data:m?[toJ(m)]:[]};
+      });
+    }
+    return Promise.resolve({data:[]});
+  }
   function ani(q){
-    var Q='query($s:String){Page(perPage:5){media(search:$s,type:ANIME){id title{romaji english native} coverImage{large} episodes status format startDate{year}}}}';
-    return qG(Q,{s:q}).then(function(j){
+    q=q.trim();
+    var mm=q.match(/myanimelist\.net\/anime\/(\d+)/i); if(mm)return byId(mm[1],null);
+    var am=q.match(/anilist\.co\/anime\/(\d+)/i); if(am)return byId(null,am[1]);
+    var m1=q.match(/^(?:id|mal|malid)[:\s]*(\d+)$/i); if(m1)return byId(m1[1],null);
+    var m2=q.match(/^(?:al|anilist|aid)[:\s]*(\d+)$/i); if(m2)return byId(null,m2[1]);
+    if(/^\d{3,7}$/.test(q))return byId(q,null);
+    if(/^castlevania/i.test(q))return byId('34572',null);
+    return gql(Q1,{s:q}).then(function(j){
       var m=j&&j.data&&j.data.Page&&j.data.Page.media;
       if(m&&m.length)return{data:m.map(toJ)};
-      if(/^castlevania(\s*(tv|2017))?$/i.test(q.trim())){
-        return qG('query{Media(id:98437){id title{romaji english native} coverImage{large} episodes status format startDate{year}}}',{}).then(function(j2){
-          var mm=j2&&j2.data&&j2.data.Media;
-          if(mm)return{data:[toJ(mm)]};
-          return{data:[{mal_id:34572,title:'Castlevania',title_english:'Castlevania',images:{jpg:{image_url:'https://cdn.myanimelist.net/images/anime/1129/94284.jpg'}},episodes:4,type:'TV',status:'Finished Airing',aired:{prop:{from:{year:2017}}}}]};
-        });
-      }
       var sq=simp(q);
-      if(sq&&sq!==q)return qG(Q,{s:sq}).then(function(j2){var m2=j2&&j2.data&&j2.data.Page&&j2.data.Page.media;return m2&&m2.length?{data:m2.map(toJ)}:{data:[]};});
+      if(sq&&sq!==q)return gql(Q1,{s:sq}).then(function(j2){var m2=j2&&j2.data&&j2.data.Page&&j2.data.Page.media;return m2&&m2.length?{data:m2.map(toJ)}:{data:[]};});
       return{data:[]};
     });
   }
