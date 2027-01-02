@@ -1,6 +1,4 @@
 const KEY='animes_lista_v3';
-const RAW='';
-const KEY='animes_lista_v3';
 const INI=[];
 const $=id=>document.getElementById(id);
 const pad=n=>n<10?'0'+n:''+n;
