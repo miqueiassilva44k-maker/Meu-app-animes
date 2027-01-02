@@ -1,7 +1,35 @@
 const KEY='animes_lista_v3';
-const INI=[];
+const RAW='';
+const INIT=RAW.split('\n').map(l=>{const p=l.split('|');return{id:+p[0],num:p[1],watched:p[2]==='1',note:p[3],title:p[4]}});
 const $=id=>document.getElementById(id);
 const pad=n=>n<10?'0'+n:''+n;
+const fmtD=d=>{
+if(!d)return'';
+if(typeof d==='object'){
+if(d.year&&d.month&&d.day)return pad(d.day)+'/'+pad(d.month)+'/'+d.year;
+if(d.year&&d.month)return pad(d.month)+'/'+d.year;
+if(d.year)return String(d.year);
+return'';
+}
+const s=String(d).trim();
+if(!s||s==='[object Object]'||/^\[object/i.test(s)||s==='null'||s==='undefined')return'';
+const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+if(m)return m[3]+'/'+m[2]+'/'+m[1];
+const m2=s.match(/^(\d{4})-(\d{2})/);
+if(m2)return m2[2]+'/'+m2[1];
+return s;
+};
+const sanitize=a=>{if(!a||typeof a!=='object')return a;a.startDate=fmtD(a.startDate);a.endDate=fmtD(a.endDate);if(a.seasonParts&&typeof a.seasonParts!=='string')a.seasonParts='';if(a.upcoming&&typeof a.upcoming!=='string')a.upcoming='';return a};
+const load=()=>{try{const s=localStorage.getItem(KEY),a=s&&JSON.parse(s);if(Array.isArray(a)&&a.length)return a.map(sanitize)}catch(e){}return INIT.map(x=>sanitize({...x}))};
+const save=()=>{try{animes.forEach(sanitize);localStorage.setItem(KEY,JSON.stringify(animes))}catch(e){}};
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const grp=t=>{t=(t||'').trim();if(!t)return'#';const c=t[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();return/[A-Z]/.test(c)?c:'#'};
+let animes=load(),filter='all',query='',editNote=null,modalCb=null,toastT=null;
+const loading={};
+const toast=m=>{if(window.__silent)return;const t=$('toast');if(!t)return;$('toastMessage').textContent=m;t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),2500)};
+const confirmM=(t,m,cb)=>{$('modalTitle').textContent=t;$('modalMessage').textContent=m;modalCb=cb;$('confirmModal').classList.remove('hidden')};
+const INI=RAW.split('\n').filter(Boolean).map(l=>{...
 const hideM=()=>{$('confirmModal').classList.add('hidden');modalCb=null};
 const FMT={TV:'📺 TV',TV_SHORT:'📺 TV Curta',MOVIE:'🎬 Filme',OVA:'💿 OVA',ONA:'🌐 ONA',SPECIAL:'✨ Especial',MUSIC:'🎵 Clipe'};
 const ST={FINISHED:'Finalizado',RELEASING:'Em lançamento',NOT_YET_RELEASED:'Em breve',CANCELLED:'Cancelado',HIATUS:'Em hiato'};
