@@ -1,34 +1,5 @@
 const KEY='animes_lista_v3';
-const RAW=`1|1|1||Black Clover
-2|2|0||Chainsawman
-3|3|1||Dungeon ni Deai o Motomeru no wa Machigatteiru Darou ka? (DanMachi)
-4|4|1||Dororo
-5|5|1||Dragon Quest
-6|6|1|Menos a última temporada|Fumetsu no Anata e
-7|7|1|Menos a última temporada|Fire Force
-8|8|1||Golden Time
-9|9|1||Gate: Jieitai Kano Chi nite, Kaku Tatakaeri
-10|10|1||High School DxD
-11|11|1||Kono Oto Tomare!: Sounds of Life
-12|12|1||Kaiju No. 8
-13|13|1||Miira no Kaikata
-14|14|1||My Dress-Up Darling
-15|15|1||Nanatsu no Taizai
-16|16|1||Ousama ranking
-17|17|1||Plunderer
-18|18|1|Original Netflix|Pelo Prisma do Amor
-19|19|1||Quanzi Fashi
-20|20|1||Rakudai Kishi no Cavalry
-21|21|1||Sousou no Frieren
-22|22|1||Sword Art Online
-23|23|1||Slime Taoshite 300-Nen, Shinarai Uhi ni Level Max ni nattemashita
-24|24|1||Tokyo Ghoul
-25|25|1||Takt. Op Destiny
-26|26|1||The rising of the shield Hero
-27|27|1||Tokyo Revengers
-28|28|0||Vinland Saga
-29|29|1||Yamada-kun
-30|30|1||Your Lie in April`;
+const RAW='';
 const INIT=RAW.split('\n').map(l=>{const p=l.split('|');return{id:+p[0],num:p[1],watched:p[2]==='1',note:p[3],title:p[4]}});
 const $=id=>document.getElementById(id);
 const pad=n=>n<10?'0'+n:''+n;
@@ -58,6 +29,7 @@ let animes=load(),filter='all',query='',editNote=null,modalCb=null,toastT=null;
 const loading={};
 const toast=m=>{if(window.__silent)return;const t=$('toast');if(!t)return;$('toastMessage').textContent=m;t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),2500)};
 const confirmM=(t,m,cb)=>{$('modalTitle').textContent=t;$('modalMessage').textContent=m;modalCb=cb;$('confirmModal').classList.remove('hidden')};
+const INI=RAW.split('\n').filter(Boolean).map(l=>{...
 const hideM=()=>{$('confirmModal').classList.add('hidden');modalCb=null};
 const FMT={TV:'📺 TV',TV_SHORT:'📺 TV Curta',MOVIE:'🎬 Filme',OVA:'💿 OVA',ONA:'🌐 ONA',SPECIAL:'✨ Especial',MUSIC:'🎵 Clipe'};
 const ST={FINISHED:'Finalizado',RELEASING:'Em lançamento',NOT_YET_RELEASED:'Em breve',CANCELLED:'Cancelado',HIATUS:'Em hiato'};
