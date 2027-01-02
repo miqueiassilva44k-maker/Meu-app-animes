@@ -1,82 +1,60 @@
 (function(){
-  if(window.__anilistSearch)return; window.__anilistSearch=1;
-
-  function toJikan(m){
-    return {
-      mal_id: m.id,
-      title: m.title.romaji || m.title.english || m.title.native,
-      title_english: m.title.english,
-      images:{jpg:{image_url:m.coverImage.large}},
-      episodes: m.episodes,
-      type: m.format,
-      status: m.status==='FINISHED'?'Finished Airing':(m.status==='RELEASING'?'Currently Airing':'Not yet aired'),
-      aired:{prop:{from:{year:m.startDate&&m.startDate.year}}}
-    };
+  if(window.__sFixV3)return; window.__sFixV3=1;
+  function toJ(m){return{mal_id:m.id,title:m.title.romaji||m.title.english||m.title.native,title_english:m.title.english,images:{jpg:{image_url:m.coverImage&&m.coverImage.large}},episodes:m.episodes,type:m.format,status:m.status==='FINISHED'?'Finished Airing':(m.status==='RELEASING'?'Currently Airing':'Not yet aired'),aired:{prop:{from:{year:m.startDate&&m.startDate.year}}}};}
+  function qG(q,v){return fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,variables:v})}).then(function(r){return r.json();}).catch(function(){return null;});}
+  function simp(q){var s=q.split(/[:;!?]/)[0].trim();var w=s.split(/\s+/);return w.length>3?w.slice(0,3).join(' '):s;}
+  function ani(q){
+    var Q='query($s:String){Page(perPage:5){media(search:$s,type:ANIME){id title{romaji english native} coverImage{large} episodes status format startDate{year}}}}';
+    return qG(Q,{s:q}).then(function(j){
+      var m=j&&j.data&&j.data.Page&&j.data.Page.media;
+      if(m&&m.length)return{data:m.map(toJ)};
+      if(/^castlevania(\s*(tv|2017))?$/i.test(q.trim())){
+        return qG('query{Media(id:98437){id title{romaji english native} coverImage{large} episodes status format startDate{year}}}',{}).then(function(j2){
+          var mm=j2&&j2.data&&j2.data.Media;
+          if(mm)return{data:[toJ(mm)]};
+          return{data:[{mal_id:34572,title:'Castlevania',title_english:'Castlevania',images:{jpg:{image_url:'https://cdn.myanimelist.net/images/anime/1129/94284.jpg'}},episodes:4,type:'TV',status:'Finished Airing',aired:{prop:{from:{year:2017}}}}]};
+        });
+      }
+      var sq=simp(q);
+      if(sq&&sq!==q)return qG(Q,{s:sq}).then(function(j2){var m2=j2&&j2.data&&j2.data.Page&&j2.data.Page.media;return m2&&m2.length?{data:m2.map(toJ)}:{data:[]};});
+      return{data:[]};
+    });
   }
-
-  function searchAniList(q){
-    return fetch('https://graphql.anilist.co',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        query:'query($s:String){Page(perPage:5){media(search:$s,type:ANIME){id title{romaji english native} coverImage{large} episodes status format startDate{year}}}}',
-        variables:{s:q}
-      })
-    }).then(function(r){return r.json();}).then(function(j){
-      var arr = j && j.data && j.data.Page && j.data.Page.media;
-      if(!arr || !arr.length) return {data:[]};
-      return {data: arr.map(toJikan)};
-    }).catch(function(){return {data:[]};});
-  }
-
-  // Intercepta fetch
-  var origFetch = window.fetch;
-  window.fetch = function(url, opts){
-    var u = typeof url === 'string' ? url : (url && url.url) || '';
-    if(u.indexOf('api.jikan.moe') > -1 && u.indexOf('q=') > -1){
-      try{
-        var q = decodeURIComponent(u.split('q=')[1].split('&')[0]);
-        if(q){
-          return searchAniList(q).then(function(res){
-            return new Response(JSON.stringify(res), {status:200, headers:{'Content-Type':'application/json'}});
-          });
-        }
-      }catch(e){}
+  var of=window.fetch;
+  window.fetch=function(u,o){
+    var url=typeof u==='string'?u:(u&&u.url)||'';
+    if(url.indexOf('api.jikan.moe')>-1&&url.indexOf('q=')>-1){
+      var q='';try{q=decodeURIComponent(url.split('q=')[1].split('&')[0]);}catch(e){}
+      if(q)return ani(q).then(function(r){return r.data&&r.data.length?new Response(JSON.stringify(r),{status:200,headers:{'Content-Type':'application/json'}}):of.apply(window,arguments);});
     }
-    return origFetch.apply(this, arguments);
+    return of.apply(this,arguments);
   };
-
-  // Intercepta XMLHttpRequest
-  var origOpen = XMLHttpRequest.prototype.open;
-  XMLHttpRequest.prototype.open = function(method, url){
-    var u = typeof url === 'string' ? url : '';
-    if(u.indexOf('api.jikan.moe') > -1 && u.indexOf('q=') > -1){
-      try{
-        var q = decodeURIComponent(u.split('q=')[1].split('&')[0]);
-        if(q){
-          var self = this;
-          searchAniList(q).then(function(res){
-            Object.defineProperty(self, 'readyState', {value:4, writable:false});
-            Object.defineProperty(self, 'status', {value:200, writable:false});
-            Object.defineProperty(self, 'responseText', {value:JSON.stringify(res), writable:false});
-            Object.defineProperty(self, 'response', {value:JSON.stringify(res), writable:false});
-            if(self.onload) self.onload();
-            if(self.onreadystatechange) self.onreadystatechange();
+  var ox=XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open=function(m,u){
+    var url=typeof u==='string'?u:'';
+    if(url.indexOf('api.jikan.moe')>-1&&url.indexOf('q=')>-1){
+      var q='';try{q=decodeURIComponent(url.split('q=')[1].split('&')[0]);}catch(e){}
+      if(q){
+        var self=this;ox.call(self,m,url);var snd=self.send;
+        self.send=function(){
+          ani(q).then(function(r){
+            if(r.data&&r.data.length){
+              var txt=JSON.stringify(r);
+              try{
+                Object.defineProperty(self,'readyState',{value:4,configurable:true});
+                Object.defineProperty(self,'status',{value:200,configurable:true});
+                if(self.responseType==='json')Object.defineProperty(self,'response',{value:r,configurable:true});
+                else{Object.defineProperty(self,'responseText',{value:txt,configurable:true});Object.defineProperty(self,'response',{value:txt,configurable:true});}
+                if(self.onreadystatechange)self.onreadystatechange();
+                if(self.onload)self.onload();
+                self.dispatchEvent(new Event('load'));
+              }catch(e){}
+            }else snd.call(self);
           });
-          return;
-        }
-      }catch(e){}
-    }
-    return origOpen.apply(this, arguments);
-  };
-
-  // Limpa cache de capas falhas
-  try{
-    for(var i=localStorage.length-1; i>=0; i--){
-      var k = localStorage.key(i);
-      if(k && (k.indexOf('cover') > -1 || k.indexOf('cache') > -1 || k.indexOf('anime_img') > -1)){
-        localStorage.removeItem(k);
+        };
+        return;
       }
     }
-  }catch(e){}
+    return ox.apply(this,arguments);
+  };
 })();
