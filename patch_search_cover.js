@@ -158,3 +158,50 @@ var id=Number(el.dataset.id);
 setTimeout(function(){coverFor((typeof animes!=='undefined'?animes:[]).find(function(x){return x.id===id})).then(function(){if(typeof render==='function')render()})},900);
 },true);
 })();
+(function(){
+  if(window.__searchFix)return; window.__searchFix=1;
+
+  var origFetch = window.fetch;
+  window.fetch = function(url, opts){
+    var isJikan = typeof url === 'string' && url.indexOf('api.jikan.moe') > -1;
+    return origFetch.apply(this, arguments).then(function(res){
+      if(!isJikan || !res.ok) return res;
+      return res.clone().json().then(function(data){
+        if(data && data.data && data.data.length > 0) return res;
+        // Se a Jikan não achou nada, tenta AniList
+        var q = '';
+        try { q = decodeURIComponent(url.split('q=')[1].split('&')[0]); } catch(e){}
+        if(!q) return res;
+        return origFetch('https://graphql.anilist.co', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            query:'query($s:String){Page(perPage:1){media(search:$s,type:ANIME){id title{romaji} coverImage{large} episodes status startDate{year}}}}',
+            variables:{s:q}
+          })
+        }).then(function(r2){ return r2.json(); }).then(function(an){
+          var m = an && an.data && an.data.Page && an.data.Page.media && an.data.Page.media[0];
+          if(!m) return res;
+          // Converte o resultado do AniList para o formato que o app espera
+          var fake = { data: [{ mal_id: m.id, title: m.title.romaji, images: { jpg: { image_url: m.coverImage.large } }, episodes: m.episodes, status: m.status, aired: { prop: { from: { year: m.startDate.year } } } }] };
+          return new Response(JSON.stringify(fake), { status:200, headers:{'Content-Type':'application/json'} });
+        }).catch(function(){ return res; });
+      }).catch(function(){ return res; });
+    });
+  };
+
+  // Busca simplificada para títulos longos (corta em ":" e caracteres especiais)
+  var origOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function(method, url){
+    if(typeof url === 'string' && url.indexOf('api.jikan.moe') > -1 && url.indexOf('q=') > -1){
+      try {
+        var q = decodeURIComponent(url.split('q=')[1].split('&')[0]);
+        if(q.length > 30 || /[:;!?]/.test(q)){
+          var simple = q.split(/[:;!?]/)[0].trim().split(' ').slice(0,3).join(' ');
+          url = url.replace('q='+encodeURIComponent(q), 'q='+encodeURIComponent(simple));
+        }
+      } catch(e){}
+    }
+    return origOpen.apply(this, arguments);
+  };
+})();
