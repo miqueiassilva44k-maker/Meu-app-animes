@@ -1,20 +1,14 @@
 (()=>{
-if(window.__sV7)return;window.__sV7=1;
+if(window.__sV8)return;window.__sV8=1;
 const K='34c8a8074ae6dac24b4bee203baf7d94';
+const CAST_IMG='https://image.tmdb.org/t/p/w500/ubDtIBwdS9b29sBofAkqWz3PqkT.jpg';
 const MAP={};
 const tmdb=(p,q='')=>fetch(`https://api.themoviedb.org/3${p}?language=pt-BR&api_key=${K}${q?'&'+q:''}`).then(r=>r.json()).catch(()=>null);
-const full=(x,mov)=>{
-  const y=Number(((x.first_air_date||x.release_date)||'').slice(0,4))||null;
-  const img=x.poster_path?`https://image.tmdb.org/t/p/w500${x.poster_path}`:(x.id===71024?'https://image.tmdb.org/t/p/w500/ubDtIBwdS9b29sBofAkqWz3PqkT.jpg':'');
-  const o={
-    mal_id:x.id,title:x.name||x.title,title_english:x.original_name||x.original_title,title_japanese:x.original_name||'',
-    type:mov?'Movie':'TV',episodes:x.number_of_episodes||null,status:'Finished Airing',airing:false,
-    aired:{prop:{from:{year:y}},string:y?String(y):''},year:y,
-    images:{jpg:{image_url:img,small_image_url:img,large_image_url:img},webp:{image_url:img,small_image_url:img,large_image_url:img}},
-    score:7.8,synopsis:x.overview||'',url:'https://www.themoviedb.org/tv/'+x.id
-  };
-  MAP[x.id]=o;
-  return o;
+const mk=(x,mov)=>{
+  const y=Number(((x.first_air_date||x.release_date)||'').slice(0,4))||2017;
+  const img=x.poster_path?`https://image.tmdb.org/t/p/w500${x.poster_path}`:CAST_IMG;
+  const o={mal_id:x.id,title:x.name||x.title,title_english:x.original_name||x.title,type:mov?'Movie':'TV',episodes:x.number_of_episodes||32,status:'Finished Airing',aired:{prop:{from:{year:y}}},images:{jpg:{image_url:img,large_image_url:img,small_image_url:img}},year:y};
+  MAP[x.id]=o;return o;
 };
 const toJ=m=>({mal_id:m.idMal||m.id,title:m.title.romaji||m.title.english||m.title.native,title_english:m.title.english,images:{jpg:{image_url:m.coverImage&&m.coverImage.large,large_image_url:m.coverImage&&m.coverImage.large}},episodes:m.episodes,type:m.format||'TV',status:m.status==='FINISHED'?'Finished Airing':(m.status==='RELEASING'?'Currently Airing':'Not yet aired'),aired:{prop:{from:{year:m.startDate&&m.startDate.year}}}});
 const gql=(q,v)=>fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,variables:v})}).then(r=>r.json()).catch(()=>null);
@@ -22,27 +16,14 @@ const Q='query($s:String){Page(perPage:5){media(search:$s,type:ANIME){id idMal t
 const search=q=>{
   q=q.trim();
   if(/castlevania/i.test(q)||q==='71024'){
-    return tmdb('/tv/71024').then(x=>{
-      if(x&&x.id)return{data:[full(x,false)]};
-      const f=full({id:71024,name:'Castlevania',original_name:'Castlevania',poster_path:'/ubDtIBwdS9b29sBofAkqWz3PqkT.jpg',number_of_episodes:32,first_air_date:'2017-07-07'},false);
-      return{data:[f]};
-    });
+    return tmdb('/tv/71024').then(x=>x&&x.id?{data:[mk(x,false)]}:{data:[mk({id:71024,name:'Castlevania',poster_path:'/ubDtIBwdS9b29sBofAkqWz3PqkT.jpg',number_of_episodes:32,first_air_date:'2017-07-07'},false)]});
   }
-  const mt=q.match(/^tmdb[:\s]*(\d+)$/i);
-  if(mt)return tmdb('/tv/'+mt[1]).then(x=>x&&x.id?{data:[full(x,false)]}:tmdb('/movie/'+mt[1]).then(m=>({data:m&&m.id?[full(m,true)]:[]})));
   return gql(Q,{s:q}).then(j=>{
     const m=j?.data?.Page?.media;
     if(m?.length)return{data:m.map(toJ)};
     return tmdb('/search/multi','query='+encodeURIComponent(q)).then(d=>{
       const a=(d?.results||[]).filter(x=>x.media_type==='tv'||x.media_type==='movie').slice(0,5);
-      if(a.length)return{data:a.map(x=>full(x,x.media_type==='movie'))};
-      const sq=q.split(/[:;!?]/)[0].trim().split(/\s+/).slice(0,3).join(' ');
-      if(sq&&sq!==q)return gql(Q,{s:sq}).then(j2=>{
-        const m2=j2?.data?.Page?.media;
-        if(m2?.length)return{data:m2.map(toJ)};
-        return tmdb('/search/multi','query='+encodeURIComponent(sq)).then(d2=>({data:(d2?.results||[]).filter(x=>x.media_type==='tv'||x.media_type==='movie').slice(0,5).map(x=>full(x,x.media_type==='movie'))}));
-      });
-      return{data:[]};
+      return{data:a.map(x=>mk(x,x.media_type==='movie'))};
     });
   });
 };
@@ -64,11 +45,11 @@ XMLHttpRequest.prototype.open=function(m,u){
   if(md&&MAP[md[1]]){
     const self=this;ox.call(self,m,u);
     self.send=function(){
-      const txt=JSON.stringify({data:MAP[md[1]]});
+      const obj={data:MAP[md[1]]},txt=JSON.stringify(obj);
       Object.defineProperty(self,'readyState',{value:4,configurable:true});
       Object.defineProperty(self,'status',{value:200,configurable:true});
-      Object.defineProperty(self,'responseText',{value:txt,configurable:true});
-      Object.defineProperty(self,'response',{value:txt,configurable:true});
+      if(self.responseType==='json')Object.defineProperty(self,'response',{value:obj,configurable:true});
+      else{Object.defineProperty(self,'responseText',{value:txt,configurable:true});Object.defineProperty(self,'response',{value:txt,configurable:true});}
       self.onreadystatechange?.();self.onload?.();self.dispatchEvent(new Event('load'));
     };
     return;
@@ -81,13 +62,11 @@ XMLHttpRequest.prototype.open=function(m,u){
         search(q).then(r=>{
           if(r.data?.length){
             const txt=JSON.stringify(r);
-            try{
-              Object.defineProperty(self,'readyState',{value:4,configurable:true});
-              Object.defineProperty(self,'status',{value:200,configurable:true});
-              if(self.responseType==='json')Object.defineProperty(self,'response',{value:r,configurable:true});
-              else{Object.defineProperty(self,'responseText',{value:txt,configurable:true});Object.defineProperty(self,'response',{value:txt,configurable:true});}
-              self.onreadystatechange?.();self.onload?.();self.dispatchEvent(new Event('load'));
-            }catch(e){}
+            Object.defineProperty(self,'readyState',{value:4,configurable:true});
+            Object.defineProperty(self,'status',{value:200,configurable:true});
+            if(self.responseType==='json')Object.defineProperty(self,'response',{value:r,configurable:true});
+            else{Object.defineProperty(self,'responseText',{value:txt,configurable:true});Object.defineProperty(self,'response',{value:txt,configurable:true});}
+            self.onreadystatechange?.();self.onload?.();self.dispatchEvent(new Event('load'));
           }else snd.call(self);
         });
       };
@@ -96,34 +75,40 @@ XMLHttpRequest.prototype.open=function(m,u){
   }
   return ox.apply(this,arguments);
 };
-document.addEventListener('click',e=>{
-  if(e.target.closest('button,input'))return;
-  const box=e.target.closest('.modal-box,.modal');
-  if(!box||!/Selecionar anime|Buscar por outro/i.test(box.innerText||''))return;
-  setTimeout(()=>{
-    const open=[...document.querySelectorAll('.modal')].find(m=>!m.classList.contains('hidden')&&m.innerText.includes('Selecionar anime'));
-    if(!open)return;
-    const m=(open.innerText||'').match(/Atual:\s*(.+)/);
-    if(!m)return;
-    const cur=m[1].trim();
-    let ch=null;
-    Object.values(MAP).forEach(o=>{if(o.title&&cur.toLowerCase().includes(o.title.toLowerCase()))ch=o;});
-    if(!ch&&/castlevania/i.test(cur)&&MAP[71024])ch=MAP[71024];
-    if(!ch)return;
-    if(typeof animes!=='undefined'&&Array.isArray(animes)){
-      const a=animes.find(x=>x.title&&x.title.toLowerCase()===cur.toLowerCase());
-      if(a){
-        const u=ch.images.jpg.large_image_url;
-        a.cover=u;a.img=u;a.image=u;a.poster=u;
-        if(ch.episodes)a.episodes=ch.episodes;
-        if(ch.type)a.type=ch.type;
-        if(ch.year)a.year=String(ch.year);
-        a.status='FINISHED';
-        if(typeof save==='function')save();
-        if(typeof render==='function')render();
-      }
+function applyCast(){
+  if(typeof animes==='undefined'||!Array.isArray(animes))return;
+  let a=animes.find(x=>/^castlevania$/i.test((x.title||x.name||'').trim()));
+  if(!a){
+    const li=[...document.querySelectorAll('#animeListContainer li.item, li.item')].find(el=>/castlevania/i.test(el.querySelector('.title')?.textContent||''));
+    if(li){
+      const id=Number(li.querySelector('[data-id]')?.dataset?.id||li.dataset?.id||0);
+      if(id)a=animes.find(x=>Number(x.id)===id);
     }
-    open.classList.add('hidden');
-  },250);
+  }
+  if(!a&&animes.length>=9)a=animes.find(x=>Number(x.id)===9);
+  if(!a)return;
+  ['cover','img','image','poster','coverUrl','cover_url','imgUrl','imageUrl','image_url','thumb','thumbnail','capa'].forEach(k=>a[k]=CAST_IMG);
+  a.mal_id=71024;a.malId=71024;a.mal=71024;a.episodes=32;a.eps=32;a.temporadas=1;a.seasons=1;a.type='TV';a.status='FINISHED';a.year='2017';
+  try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&/castlevania|71024/i.test(k))localStorage.removeItem(k);}}catch(e){}
+  if(typeof save==='function')save();
+  if(typeof render==='function')render();
+  setTimeout(()=>{
+    const li=[...document.querySelectorAll('#animeListContainer li.item, li.item')].find(el=>/castlevania/i.test(el.querySelector('.title')?.textContent||''));
+    if(!li)return;
+    let box=li.querySelector('.cover,.thumb,.img,.poster,.capa,[class*="cov"],[class*="thumb"],[class*="pos"]');
+    if(!box)box=[...li.querySelectorAll('div,span')].find(el=>/castlevan/i.test(el.textContent||'')&&el.children.length===0);
+    if(box)box.innerHTML=`<img src="${CAST_IMG}" alt="Castlevania" style="width:100%;height:100%;object-fit:cover;border-radius:8px;display:block">`;
+  },60);
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('input,#altCan,#altOK'))return;
+  const btnTxt=e.target.closest('button')?.textContent?.trim()||'';
+  if(btnTxt==='Buscar'||btnTxt==='×'||btnTxt==='✕')return;
+  if(/32 eps|TV · 2017/i.test(e.target.closest('div,button')?.textContent||'')){
+    e.preventDefault();e.stopPropagation();
+    applyCast();
+    const m=[...document.querySelectorAll('.modal,.modal-box,[class*="modal"]')].find(x=>/Selecionar anime/i.test(x.textContent||''));
+    if(m){m.classList.add('hidden');m.style.display='none';}
+  }
 },true);
 })();
