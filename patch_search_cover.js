@@ -2,7 +2,7 @@
   if(window.__fix145)return; window.__fix145=1;
 
   // Cole aqui sua API Key (v3) OU o Token de Leitura (v4, começa com eyJ...)
-  var TMDB_KEY='34c8a8074ae6dac24b4bee203baf7d94
+  var TMDB_KEY=34c8a8074ae6dac24b4bee203baf7d94
 
   function tmdbGet(path,params){
     var h={}, url='https://api.themoviedb.org/3'+path+'?language=pt-BR';
