@@ -1,6 +1,6 @@
 const KEY='animes_lista_v3';
 const RAW='';
-const INIT=RAW.split('\n').map(l=>{const p=l.split('|');return{id:+p[0],num:p[1],watched:p[2]==='1',note:p[3],title:p[4]}});
+const INI=[];
 const $=id=>document.getElementById(id);
 const pad=n=>n<10?'0'+n:''+n;
 const fmtD=d=>{
@@ -21,7 +21,7 @@ return s;
 };
 const sanitize=a=>{if(!a||typeof a!=='object')return a;a.startDate=fmtD(a.startDate);a.endDate=fmtD(a.endDate);if(a.seasonParts&&typeof a.seasonParts!=='string')a.seasonParts='';if(a.upcoming&&typeof a.upcoming!=='string')a.upcoming='';return a};
 const load=()=>{try{const s=localStorage.getItem(KEY),a=s&&JSON.parse(s);if(Array.isArray(a)&&a.length)return a.map(sanitize)}catch(e){}return INIT.map(x=>sanitize({...x}))};
-const save=()=>{try{animes.forEach(sanitize);localStorage.setItem(KEY,JSON.stringify(animes))}catch(e){}};
+const save=(id,v)=>{if(id!==undefined){const a=animes.find(x=>x.id===id);if(a)a.note=String(v||'')}try{animes.forEach(sanitize);localStorage.setItem(KEY,JSON.stringify(animes))}catch(e){}};
 const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const grp=t=>{t=(t||'').trim();if(!t)return'#';const c=t[0].normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();return/[A-Z]/.test(c)?c:'#'};
@@ -29,7 +29,7 @@ let animes=load(),filter='all',query='',editNote=null,modalCb=null,toastT=null;
 const loading={};
 const toast=m=>{if(window.__silent)return;const t=$('toast');if(!t)return;$('toastMessage').textContent=m;t.classList.remove('hidden');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('hidden'),2500)};
 const confirmM=(t,m,cb)=>{$('modalTitle').textContent=t;$('modalMessage').textContent=m;modalCb=cb;$('confirmModal').classList.remove('hidden')};
-const INI=RAW.split('\n').filter(Boolean).map(l=>{...
+const INI=RAW.split('\n').filter(Boolean).map(l=>{
 const hideM=()=>{$('confirmModal').classList.add('hidden');modalCb=null};
 const FMT={TV:'📺 TV',TV_SHORT:'📺 TV Curta',MOVIE:'🎬 Filme',OVA:'💿 OVA',ONA:'🌐 ONA',SPECIAL:'✨ Especial',MUSIC:'🎵 Clipe'};
 const ST={FINISHED:'Finalizado',RELEASING:'Em lançamento',NOT_YET_RELEASED:'Em breve',CANCELLED:'Cancelado',HIATUS:'Em hiato'};
@@ -41,7 +41,7 @@ function renumberAll(){animes.sort(cmp).forEach((a,i)=>{a.num=String(i+1)});save
 const toggle=id=>{const a=animes.find(x=>x.id===id);if(!a)return;a.watched=!a.watched;save();render();toast(a.watched?'Assistido':'Pendente')};
 const toggleFav=id=>{const a=animes.find(x=>x.id===id);if(!a)return;a.fav=!a.fav;save();render();toast(a.fav?'Favoritado':'Removido dos favoritos')};
 const del=id=>{const a=animes.find(x=>x.id===id);if(!a)return;confirmM('Excluir anime','Excluir "'+a.title+'"?',()=>{animes=animes.filter(x=>x.id!==id);renumberAll();render();toast('Excluído')})};
-const editO=id=>{editNote=id;render();const e=document.querySelector('input[data-edit-note="'+id+'"]');if(e){e.focus();e.select()}};
+const save=(id,v)=>{const a=animes.find(x=>x.id===id);if(!a)return;a.note=String(
 const saveO=(id,v)=>{const a=animes.find(x=>x.id===id);if(!a)return;a.note=String(v||'').trim();editNote=null;save();render();toast('Observação atualizada')};
 function render(){
 if(window.__batchMode)return;
