@@ -293,10 +293,44 @@ footer{margin-top:32px;padding-top:16px;border-top:1px solid #1e293b;display:fle
 <script src="./patch_manga_fix.js?v=136"></script>
 <script src="./patch_pull_refresh.js?v=136"></script>
 <script src="./patch_watching.js?v=136"></script>
-<script src="./patch_search_cover.js?v=150"></script>
+<script src="./patch_search_cover.js?v=152"></script>
 <div style="margin:24px auto 30px;padding:12px;max-width:340px;text-align:center;font-size:10px;line-height:1.45;color:#7c8599;border-top:1px solid #1e2433">
   <img src="https://upload.wikimedia.org/wikipedia/commons/8/89/TMDB_logo.svg" alt="TMDB" onerror="this.src='https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg'" style="height:22px;display:block;margin:0 auto 6px">
   <span>Este produto usa a API do TMDB, mas não é endossado ou certificado pelo TMDB.</span>
 </div>
+<meta name="robots" content="noindex,nofollow">
+<style>
+#lk{position:fixed;inset:0;z-index:999999;background:#090c12;color:#e2e8f0;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,sans-serif}
+#lk .bx{width:100%;max-width:320px;background:#121620;border:1px solid #222838;border-radius:16px;padding:22px;text-align:center;box-shadow:0 0 30px rgba(56,189,248,.12)}
+#lk h2{margin:0 0 6px;font-size:18px;color:#fff}
+#lk p{margin:0 0 16px;font-size:12px;color:#7c8599}
+#lk input{width:100%;box-sizing:border-box;background:#0b0e14;border:1px solid #2b3140;border-radius:10px;padding:11px 12px;color:#fff;font-size:14px;outline:none;margin-bottom:10px}
+#lk input:focus{border-color:#38bdf8;box-shadow:0 0 0 2px rgba(56,189,248,.2)}
+#lk button{width:100%;background:linear-gradient(135deg,#5b5bf6,#4f46e5);border:0;border-radius:10px;padding:11px;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
+#lk .er{color:#f87171;font-size:11px;min-height:15px;margin-top:8px}
+</style>
+<div id="lk"><div class="bx">
+<div style="font-size:26px;margin-bottom:6px">🔒</div>
+<h2>Acesso Restrito</h2>
+<p>naocontavacomaminhaastucia</p>
+<input id="lkP" type="password" placeholder="Senha..." autocomplete="current-password">
+<button id="lkB" type="button">Entrar</button>
+<div id="lkE" class="er"></div>
+</div></div>
+<script>
+(function(){
+var K='TROQUE_ESTA_SENHA';
+var el=document.getElementById('lk'),inp=document.getElementById('lkP'),btn=document.getElementById('lkB'),er=document.getElementById('lkE');
+if(new URLSearchParams(location.search).has('lock')){try{localStorage.removeItem('acesso_ok')}catch(e){}}
+try{if(localStorage.getItem('acesso_ok')==='1'){el.remove();return;}}catch(e){}
+function go(){
+if(inp.value===K){try{localStorage.setItem('acesso_ok','1')}catch(e){}el.remove();}
+else{er.textContent='Senha incorreta.';inp.value='';inp.focus();}
+}
+btn.onclick=go;
+inp.onkeydown=function(e){if(e.key==='Enter')go();};
+setTimeout(function(){inp.focus();},150);
+})();
+  </script>
 </body>
 </html>
